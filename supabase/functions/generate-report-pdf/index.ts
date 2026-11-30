@@ -21,6 +21,7 @@
 // v14 : vidéos consultables depuis le PDF : lien court (table short_links, Edge Function l) valable 30 jours,
 //       QR code et lien cliquable dans l'encadré de la vidéo.
 // v15 : la synthèse reste d'un seul tenant (passe entière à la page suivante si elle ne tient pas).
+// v16 : photo d'annexe sans commentaire : plus de saut de page (titre seul + photo sur la page suivante).
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 import { PDFDocument, StandardFonts, rgb, degrees, PDFFont, PDFPage, PDFImage, PDFName, PDFString } from "npm:pdf-lib@1.17.1";
 import qrcode from "npm:qrcode-generator@1.4.4";
@@ -404,7 +405,7 @@ Deno.serve(async (req) => {
         try {
           const pic = await loadImage(md.file_url);
           const commentH = md.comment ? wrap(md.comment, font, 10, maxW).length * 14 + 10 : 0;
-          const maxH = Math.max(200, y - (M + 24) - commentH);
+          const maxH = Math.max(200, y - (M + 20) - commentH - 12); // v16 : marge pour que need() ne renvoie pas l'image seule à la page suivante
           const d = dispSize(pic);
           const s = Math.min(maxW / d.w, maxH / d.h);
           need(d.h * s + 8);
