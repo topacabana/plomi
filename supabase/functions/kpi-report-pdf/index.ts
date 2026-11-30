@@ -62,7 +62,7 @@ Deno.serve(async (req) => {
 
     page.drawRectangle({ x: 0, y: H - 64, width: W, height: 64, color: BLUE });
     page.drawText("PLOMI", { x: M, y: H - 38, size: 20, font: bold, color: rgb(1, 1, 1) });
-    page.drawText(safe(font, `Rapport KPI — ${rep.scope === "mandataire" ? "Mandataire" : "Experts"} — du ${rep.start} au ${rep.end}`),
+    page.drawText(safe(font, `Rapport KPI — ${rep.scope === "mandataire" ? "Global (organisation)" : "Par expert"} — du ${rep.start} au ${rep.end}`),
       { x: M, y: H - 54, size: 10, font, color: rgb(0.85, 0.89, 1) });
     y = H - 84;
     line(`Généré le ${new Date().toLocaleString("fr-FR", { timeZone: "Europe/Paris" })} par ${user.email}`, { size: 9, color: GREY });
