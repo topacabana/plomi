@@ -7,6 +7,7 @@
 // v3 : vidéo .mov de l'iPhone (type video/quicktime) : Chrome / Edge / Firefox la téléchargent au lieu de la lire.
 //      À la première ouverture, le fichier est réenregistré au même endroit avec le type video/mp4 (mêmes octets,
 //      conteneur compatible) : le navigateur l'ouvre alors dans son lecteur intégré.
+// v4 : réenregistrement en octets bruts (le Blob téléchargé imposait son type video/quicktime).
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
@@ -29,7 +30,8 @@ Deno.serve(async (req) => {
       const meta = items?.find((i) => i.name === name)?.metadata as { mimetype?: string } | undefined;
       if (meta?.mimetype !== "video/mp4") {
         const { data: blob } = await admin.storage.from(link.bucket).download(link.path);
-        if (blob) await admin.storage.from(link.bucket).upload(link.path, blob, { contentType: "video/mp4", upsert: true });
+        // octets bruts : avec un Blob, supabase-js garde le type d'origine (video/quicktime) et ignore contentType
+        if (blob) await admin.storage.from(link.bucket).upload(link.path, new Uint8Array(await blob.arrayBuffer()), { contentType: "video/mp4", upsert: true });
       }
     } catch (_) { /* en cas d'échec, on sert le fichier tel quel */ }
   }
