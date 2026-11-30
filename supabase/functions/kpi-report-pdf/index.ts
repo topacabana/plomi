@@ -1,6 +1,7 @@
 // PLOMI — kpi-report-pdf (CC mandataire L)
 // Fabrique le rapport KPI en PDF à partir de kpi_report (calcul et droits en base, avec le compte de l'appelant),
 // le range dans documents/exports/<user>/ et renvoie un lien signé valable 7 jours (à télécharger ou partager).
+// Renvoie aussi short_url : lien court (Edge Function l) valable 7 jours.
 // Appel : POST { start, end, scope: 'experts'|'mandataire', expert_ids: [], kpis: [], mode: 'brut'|'commente' }
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 import { PDFDocument, StandardFonts, rgb, PDFFont, PDFPage } from "npm:pdf-lib@1.17.1";
@@ -88,11 +89,22 @@ Deno.serve(async (req) => {
     const { error: eU } = await admin.storage.from("documents").upload(path, bytes, { contentType: "application/pdf", upsert: true });
     if (eU) return json({ error: "Upload impossible : " + eU.message }, 500);
     const { data: signed } = await admin.storage.from("documents").createSignedUrl(path, SEVEN_DAYS);
+    // Lien court (table short_links, Edge Function l) valable 7 jours, plus facile à partager
+    let short_url: string | null = null;
+    const A = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+    for (let i = 0; i < 3 && !short_url; i++) {
+      const code = Array.from(crypto.getRandomValues(new Uint8Array(10)), (x) => A[x % A.length]).join("");
+      const { error: eS } = await admin.from("short_links").insert({
+        code, bucket: "documents", path, file_name: null, created_by: user.id,
+        expires_at: new Date(Date.now() + SEVEN_DAYS * 1000).toISOString(),
+      });
+      if (!eS) short_url = `${url}/functions/v1/l?c=${code}`;
+    }
     await admin.from("activity_logs").insert({
       user_id: user.id, entity_type: "broadcast", entity_id: crypto.randomUUID(), action: "kpi_report_exported",
       new_values_json: { scope: rep.scope, start: rep.start, end: rep.end, kpis: codes.length, rows: (rep.rows ?? []).length, mode: b.mode ?? "brut", purpose: b.purpose ?? "download" },
     });
-    return json({ pdf_url: signed?.signedUrl, path });
+    return json({ pdf_url: signed?.signedUrl, short_url, path });
   } catch (e) {
     return json({ error: String((e as Error)?.message ?? e) }, 500);
   }
