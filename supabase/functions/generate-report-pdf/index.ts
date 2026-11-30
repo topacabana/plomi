@@ -8,6 +8,10 @@
 // v4 : section Annexes (médias de l'éditeur : titre, commentaire, cible de précision).
 // v5 : étapes déclarées non pertinentes par l'expert (rdf_reports.skipped_steps) ; synthèse dans l'ordre
 //      hypothèses, conclusion, préconisations et réserves.
+// v6 : n° de dossier / suivi de l'assureur (mandates.insurer_file_number) sous la référence, en haut à droite.
+// v9 : présence vérifiée (code e-mail ou décharge) et accord du bénéficiaire aux investigations destructives (RDFS).
+// v10 : les médias capturés (report_media) sont placés sous leur pièce (même étape et même pièce) ;
+//       seuls les médias non rattachés à une pièce du rapport restent en Annexes.
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 import { PDFDocument, StandardFonts, rgb, PDFFont, PDFPage } from "npm:pdf-lib@1.17.1";
 
@@ -158,19 +162,84 @@ Deno.serve(async (req) => {
     page.drawText(safe(font, "Rapport d'intervention"), { x: M, y: H - 60, size: 11, font, color: rgb(0.85, 0.89, 1) });
     const ref = safe(bold, m?.reference ?? "");
     page.drawText(ref, { x: W - M - bold.widthOfTextAtSize(ref, 14), y: H - 42, size: 14, font: bold, color: rgb(1, 1, 1) });
+    // v6 : n° de dossier / suivi de l'assureur (fourni dans son fichier CSV), sous la référence
+    if (m?.insurer_file_number) {
+      const fileNo = safe(font, `Dossier assureur : ${m.insurer_file_number}`);
+      page.drawText(fileNo, { x: W - M - font.widthOfTextAtSize(fileNo, 10), y: H - 58, size: 10, font, color: rgb(0.85, 0.89, 1) });
+    }
     y = H - 92;
 
     text("Mandat", { size: 13, f: bold, color: BLUE, gap: 6 });
     kv("Référence", m?.reference ?? "–");
+    if (m?.insurer_file_number) kv("N° dossier assureur", String(m.insurer_file_number));
     kv("Type", TYPES[m?.mandate_type] ?? m?.mandate_type ?? "–");
     kv("Sinistre", Array.isArray(m?.sinister_type) ? m.sinister_type.join(", ") : (m?.sinister_type ?? "–"));
     kv("Adresse", [m?.address_line_1, m?.address_line_2, [m?.postal_code, m?.city].filter(Boolean).join(" ")].filter(Boolean).join(", "));
+    // v8 : assureur donneur d'ordre (table insurers), ou entreprise tierce ; l'organisation de gestion reste « Mandataire »
+    const insurerName = m?.insurer_id
+      ? (await admin.from("insurers").select("name").eq("id", m.insurer_id).maybeSingle()).data?.name
+      : (m?.requester_company_name || null);
+    if (insurerName) kv(m?.insurer_id ? "Assureur" : "Donneur d'ordre", String(insurerName));
     kv("Mandataire", org?.name ?? "–");
     kv("Bénéficiaire", ben ? `${ben.first_name ?? ""} ${ben.last_name ?? ""}`.trim() : "–");
     kv("Expert", exp ? `${exp.first_name ?? ""} ${exp.last_name ?? ""}`.trim() + (exp.company_name ? ` — ${exp.company_name}` : "") : "–");
     kv("Intervention", `Démarrée le ${fmtDate(m?.started_at)} · rapport envoyé le ${fmtDate(report.submitted_at)}`);
     kv("Statut du rapport", report.status === "validated" ? "Validé" : "Envoyé, en attente de validation");
+    // v9 : vérification de présence de l'expert chez le bénéficiaire
+    if (m?.presence_verified_at) {
+      kv("Présence vérifiée", `${m.presence_method === "decharge" ? "Décharge (bénéficiaire sans e-mail)" : "Code envoyé par e-mail au bénéficiaire"} · ${fmtDate(m.presence_verified_at)}`);
+    }
     rule();
+
+    // v9 : accord du bénéficiaire aux investigations destructives (RDFS, CGU art. 7.7)
+    const { data: consents } = await admin.from("destructive_consents")
+      .select("signatory_name,signatory_role,works,consent_text,consent_version,consented_at")
+      .eq("mandate_id", report.mandate_id).order("consented_at");
+    if (consents?.length) {
+      const ROLES: Record<string, string> = { beneficiaire: "Bénéficiaire", occupant: "Occupant", representant: "Représentant" };
+      text("Accord pour investigations destructives", { size: 13, f: bold, color: BLUE, gap: 6 });
+      for (const c of consents) {
+        need(60);
+        kv("Signataire", `${c.signatory_name} (${ROLES[c.signatory_role] ?? c.signatory_role})`);
+        kv("Accord donné le", fmtDate(c.consented_at));
+        kv("Travaux autorisés", c.works);
+        text(`« ${c.consent_text} »`, { size: 9, color: GREY });
+        text(`Texte d'accord version ${c.consent_version}, recueilli sur l'appareil de l'expert.`, { size: 8, color: GREY });
+        y -= 4;
+      }
+      rule();
+    }
+
+    // v10 : médias capturés (éditeur) — photo pleine largeur, cible de précision et commentaire
+    const norm = (v: unknown) => String(v ?? "").trim().toLowerCase();
+    const placed = new Set<string>();
+    const drawMedia = async (md: any, title: string | null, maxH: number) => {
+      need(40);
+      if (title) text(title, { size: 10, f: bold });
+      if (md.media_type === "video") {
+        text("Vidéo jointe au dossier (consultable dans l'application).", { size: 9, color: GREY });
+      } else {
+        try {
+          const img = await loadImage(md.file_url);
+          const maxW = W - 2 * M;
+          const s = Math.min(maxW / img.width, maxH / img.height);
+          const w = img.width * s, h = img.height * s;
+          need(h + 8);
+          page.drawImage(img, { x: M, y: y - h, width: w, height: h });
+          if (md.target_x !== null && md.target_y !== null) {
+            const cx = M + w * Number(md.target_x) / 100, cy = y - h * Number(md.target_y) / 100;
+            page.drawCircle({ x: cx, y: cy, size: 12, borderColor: RED, borderWidth: 2 });
+            page.drawLine({ start: { x: cx - 18, y: cy }, end: { x: cx + 18, y: cy }, thickness: 1.5, color: RED });
+            page.drawLine({ start: { x: cx, y: cy - 18 }, end: { x: cx, y: cy + 18 }, thickness: 1.5, color: RED });
+          }
+          y -= h + 6;
+        } catch {
+          text("Photo non intégrable (format non pris en charge).", { size: 8, color: GREY });
+        }
+      }
+      if (md.comment) text(md.comment, { size: 10, color: GREY });
+      y -= 6;
+    };
 
     // Pièces par étape
     text("Constats par pièce", { size: 13, f: bold, color: BLUE, gap: 6 });
@@ -216,6 +285,14 @@ Deno.serve(async (req) => {
         }
       }
       if (col !== 0) y -= ph + 8;
+
+      // v10 : médias capturés pour cette étape et cette pièce, placés sous la pièce
+      const own = (medias ?? []).filter((md: any) =>
+        !placed.has(md.id) && Number(md.step) === Number(r.step) && norm(md.room) !== "" && norm(md.room) === norm(r.room));
+      for (const md of own) {
+        placed.add(md.id);
+        await drawMedia(md, md.annex_title || null, 240);
+      }
       rule();
     }
 
@@ -232,41 +309,17 @@ Deno.serve(async (req) => {
     text("Préconisations et réserves", { size: 11, f: bold });
     text(report.preconisations_reserves || "Aucune.", { size: 10, color: report.preconisations_reserves ? DARK : GREY });
 
-    // Annexes (éditeur de médias)
-    if (medias?.length) {
+    // Annexes : médias capturés non rattachés à une pièce du rapport
+    const rest = (medias ?? []).filter((md: any) => !placed.has(md.id));
+    if (rest.length) {
       y -= 8;
       rule();
       text("Annexes", { size: 13, f: bold, color: BLUE, gap: 6 });
       let n = 0;
-      for (const md of medias) {
+      for (const md of rest) {
         n++;
-        const title = md.annex_title || `Annexe ${n}`;
         const where = [md.step ? STEPS[md.step] : null, md.room].filter(Boolean).join(" — ");
-        need(40);
-        text(title + (where ? ` · ${where}` : ""), { size: 11, f: bold });
-        if (md.media_type === "video") {
-          text("Vidéo jointe au dossier (consultable dans l'application).", { size: 9, color: GREY });
-        } else {
-          try {
-            const img = await loadImage(md.file_url);
-            const maxW = W - 2 * M, maxH = 300;
-            const s = Math.min(maxW / img.width, maxH / img.height);
-            const w = img.width * s, h = img.height * s;
-            need(h + 8);
-            page.drawImage(img, { x: M, y: y - h, width: w, height: h });
-            if (md.target_x !== null && md.target_y !== null) {
-              const cx = M + w * Number(md.target_x) / 100, cy = y - h * Number(md.target_y) / 100;
-              page.drawCircle({ x: cx, y: cy, size: 12, borderColor: RED, borderWidth: 2 });
-              page.drawLine({ start: { x: cx - 18, y: cy }, end: { x: cx + 18, y: cy }, thickness: 1.5, color: RED });
-              page.drawLine({ start: { x: cx, y: cy - 18 }, end: { x: cx, y: cy + 18 }, thickness: 1.5, color: RED });
-            }
-            y -= h + 6;
-          } catch {
-            text("Photo non intégrable (format non pris en charge).", { size: 8, color: GREY });
-          }
-        }
-        if (md.comment) text(md.comment, { size: 10, color: GREY });
-        y -= 6;
+        await drawMedia(md, (md.annex_title || `Annexe ${n}`) + (where ? ` · ${where}` : ""), 300);
       }
     }
 
