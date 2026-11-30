@@ -18,8 +18,11 @@
 //       mise en page plus lisible (bandeau par pièce, constats en liste, médias 2 par ligne, légendes).
 // v13 : « Résumé du rapport » avant les constats : une carte colorée par étape d'inspection (statut,
 //       nombre de pièces, nombre de médias, constat clé), inspections réalisées en une phrase, conclusion.
+// v14 : vidéos consultables depuis le PDF : lien court (table short_links, Edge Function l) valable 30 jours,
+//       QR code et lien cliquable dans l'encadré de la vidéo.
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
-import { PDFDocument, StandardFonts, rgb, degrees, PDFFont, PDFPage, PDFImage } from "npm:pdf-lib@1.17.1";
+import { PDFDocument, StandardFonts, rgb, degrees, PDFFont, PDFPage, PDFImage, PDFName, PDFString } from "npm:pdf-lib@1.17.1";
+import qrcode from "npm:qrcode-generator@1.4.4";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -73,6 +76,12 @@ const storagePath = (u: string) => {
   return m ? decodeURIComponent(m[1]) : null;
 };
 const SEVEN_DAYS = 7 * 24 * 3600;
+const VIDEO_LINK_DAYS = 30;
+const randomCode = () => {
+  const A = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+  const b = crypto.getRandomValues(new Uint8Array(10));
+  return Array.from(b, (x) => A[x % A.length]).join("");
+};
 
 const fmtDate = (d?: string | null) => {
   if (!d) return "–";
@@ -226,6 +235,62 @@ Deno.serve(async (req) => {
       y -= 10;
     };
 
+    // v14 : lien cliquable (annotation URI) sur une zone de la page
+    const addLink = (x: number, y0: number, w: number, h: number, uri: string) => {
+      const annot = pdf.context.obj({
+        Type: "Annot", Subtype: "Link", Rect: [x, y0, x + w, y0 + h], Border: [0, 0, 0],
+        A: { Type: "Action", S: "URI", URI: PDFString.of(uri) },
+      });
+      const ref = pdf.context.register(annot);
+      const annots = page.node.lookup(PDFName.of("Annots"));
+      if (annots) (annots as any).push(ref); else page.node.set(PDFName.of("Annots"), pdf.context.obj([ref]));
+    };
+    // v14 : QR code dessiné en carrés vectoriels
+    const drawQR = (data: string, X: number, Ytop: number, size: number) => {
+      const q = qrcode(0, "M"); q.addData(data); q.make();
+      const n = q.getModuleCount(), cell = size / (n + 2);
+      page.drawRectangle({ x: X, y: Ytop - size, width: size, height: size, color: rgb(1, 1, 1) });
+      for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c))
+        page.drawRectangle({ x: X + (c + 1) * cell, y: Ytop - (r + 2) * cell, width: cell + 0.05, height: cell + 0.05, color: DARK });
+    };
+    // v14 : lien court de 30 jours vers la vidéo (créé une fois par vidéo et par génération)
+    const videoLinks = new Map<string, Promise<string | null>>();
+    const videoLink = (md: any): Promise<string | null> => {
+      if (!videoLinks.has(md.id)) videoLinks.set(md.id, (async () => {
+        const sp = storagePath(md.file_url);
+        if (!sp) return md.file_url || null;
+        const code = randomCode();
+        const { error } = await admin.from("short_links").insert({
+          code, bucket: "documents", path: sp, file_name: null, created_by: userId,
+          expires_at: new Date(Date.now() + VIDEO_LINK_DAYS * 86400000).toISOString(),
+        });
+        return error ? null : `${url}/functions/v1/l?c=${code}`;
+      })());
+      return videoLinks.get(md.id)!;
+    };
+    // v14 : encadré vidéo (QR + lien cliquable) ; renvoie la hauteur utilisée
+    const VIDEO_H = 96;
+    const drawVideo = (link: string | null, X: number, Ytop: number, w: number) => {
+      page.drawRectangle({ x: X, y: Ytop - VIDEO_H, width: w, height: VIDEO_H, color: LIGHT, borderColor: LINE, borderWidth: 0.5 });
+      const qs = 80;
+      if (link) drawQR(link, X + 8, Ytop - 8, qs);
+      const tx = X + (link ? qs + 18 : 12);
+      page.drawSvgPath("M0 0 L0 12 L10 6 Z", { x: tx, y: Ytop - 14, color: BLUE });
+      page.drawText(safe(bold, "Vidéo"), { x: tx + 16, y: Ytop - 24, size: 11, font: bold, color: BLUE });
+      if (link) {
+        page.drawText(safe(bold, "Voir la vidéo"), { x: tx, y: Ytop - 44, size: 10, font: bold, color: rgb(0.145, 0.388, 0.922) });
+        const lw = bold.widthOfTextAtSize("Voir la vidéo", 10);
+        page.drawLine({ start: { x: tx, y: Ytop - 46 }, end: { x: tx + lw, y: Ytop - 46 }, thickness: 0.6, color: rgb(0.145, 0.388, 0.922) });
+        addLink(tx, Ytop - 48, lw, 14, link);
+        addLink(X + 8, Ytop - 8 - qs, qs, qs, link);
+        wrap(`Scannez le QR code ou cliquez. Lien valable ${VIDEO_LINK_DAYS} jours.`, font, 7.5, w - (tx - X) - 8)
+          .forEach((l, i) => page.drawText(l, { x: tx, y: Ytop - 62 - i * 9, size: 7.5, font, color: GREY }));
+      } else {
+        page.drawText(safe(font, "Consultable dans l'application"), { x: tx, y: Ytop - 44, size: 8.5, font, color: GREY });
+      }
+      return VIDEO_H;
+    };
+
     // En-tête
     page.drawRectangle({ x: 0, y: H - 70, width: W, height: 70, color: BLUE });
     page.drawText("PLOMI", { x: M, y: H - 42, size: 22, font: bold, color: rgb(1, 1, 1) });
@@ -296,11 +361,13 @@ Deno.serve(async (req) => {
         const row = list.slice(i, i + 2);
         const cells = await Promise.all(row.map(async ({ md, title }) => {
           let pic: Pic | null = null;
-          if (md.media_type !== "video") { try { pic = await loadImage(md.file_url); } catch { pic = null; } }
-          let h = 40;
+          const isVideo = md.media_type === "video";
+          if (!isVideo) { try { pic = await loadImage(md.file_url); } catch { pic = null; } }
+          const link = isVideo ? await videoLink(md) : null;
+          let h = isVideo ? VIDEO_H : 40;
           if (pic) { const d = dispSize(pic); h = d.h * Math.min(cw / d.w, maxH / d.h); }
           const cap = captionLines(md, title, cw);
-          return { md, pic, h, cap };
+          return { md, pic, h, cap, isVideo, link };
         }));
         const rowH = Math.max(...cells.map((c) => c.h + 6 + c.cap.length * (CAP + 3)));
         need(rowH + 10);
@@ -311,6 +378,8 @@ Deno.serve(async (req) => {
           if (c.pic) {
             const { dh } = drawPic(c.pic, X, yy, cw, maxH, c.md);
             yy -= dh + 6;
+          } else if (c.isVideo) {
+            yy -= drawVideo(c.link, X, yy, cw) + 6;
           } else {
             page.drawRectangle({ x: X, y: yy - 34, width: cw, height: 34, color: LIGHT });
             const msg = c.md.media_type === "video" ? "Vidéo jointe au dossier (consultable dans l'application)" : "Photo non intégrable (format non pris en charge)";
@@ -327,7 +396,9 @@ Deno.serve(async (req) => {
       text(title, { size: 11, f: bold });
       y -= 4;
       if (md.media_type === "video") {
-        text("Vidéo jointe au dossier (consultable dans l'application).", { size: 9, color: GREY });
+        const link = await videoLink(md);
+        need(VIDEO_H + 8);
+        y -= drawVideo(link, M, y, Math.min(320, W - 2 * M)) + 8;
       } else {
         try {
           const pic = await loadImage(md.file_url);
@@ -477,7 +548,7 @@ Deno.serve(async (req) => {
         own.forEach((md: any) => placed.add(md.id));
         await mediaGrid(own.map((md: any, i: number) => ({
           md,
-          title: norm(md.annex_title) ? `${String(md.annex_title).trim()} — agrandie en annexe` : `Photo ${i + 1}`,
+          title: norm(md.annex_title) ? `${String(md.annex_title).trim()} — agrandie en annexe` : `${md.media_type === "video" ? "Vidéo" : "Photo"} ${i + 1}`,
         })));
       }
       y -= 6;
@@ -505,7 +576,7 @@ Deno.serve(async (req) => {
         const where = [md.step ? STEPS[md.step] : null, md.room].filter(Boolean).join(" — ");
         newPage();
         if (n === 1) section("Annexes");
-        await annexPage(md, `Annexe ${n} — ${md.annex_title || "Photo"}${where ? ` · ${where}` : ""}`);
+        await annexPage(md, `Annexe ${n} — ${md.annex_title || (md.media_type === "video" ? "Vidéo" : "Photo")}${where ? ` · ${where}` : ""}`);
       }
     }
 
