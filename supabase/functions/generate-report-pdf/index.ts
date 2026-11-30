@@ -12,6 +12,8 @@
 // v9 : présence vérifiée (code e-mail ou décharge) et accord du bénéficiaire aux investigations destructives (RDFS).
 // v10 : les médias capturés (report_media) sont placés sous leur pièce (même étape et même pièce) ;
 //       seuls les médias non rattachés à une pièce du rapport restent en Annexes.
+// v11 : un média avec un titre d'annexe reste sous sa pièce (taille réduite) et est aussi repris
+//       en Annexes en taille maximale (pleine page) pour une meilleure lisibilité.
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 import { PDFDocument, StandardFonts, rgb, PDFFont, PDFPage } from "npm:pdf-lib@1.17.1";
 
@@ -291,7 +293,8 @@ Deno.serve(async (req) => {
         !placed.has(md.id) && Number(md.step) === Number(r.step) && norm(md.room) !== "" && norm(md.room) === norm(r.room));
       for (const md of own) {
         placed.add(md.id);
-        await drawMedia(md, md.annex_title || null, 240);
+        const t = norm(md.annex_title) ? `${String(md.annex_title).trim()} (agrandie en annexe)` : null;
+        await drawMedia(md, t, 240);
       }
       rule();
     }
@@ -309,17 +312,18 @@ Deno.serve(async (req) => {
     text("Préconisations et réserves", { size: 11, f: bold });
     text(report.preconisations_reserves || "Aucune.", { size: 10, color: report.preconisations_reserves ? DARK : GREY });
 
-    // Annexes : médias capturés non rattachés à une pièce du rapport
-    const rest = (medias ?? []).filter((md: any) => !placed.has(md.id));
+    // Annexes : médias non rattachés à une pièce, et médias titrés (repris en taille maximale)
+    const rest = (medias ?? []).filter((md: any) => !placed.has(md.id) || norm(md.annex_title) !== "");
     if (rest.length) {
-      y -= 8;
-      rule();
+      if (norm(rest[0].annex_title) !== "" && rest[0].media_type !== "video") newPage(); else { y -= 8; rule(); }
       text("Annexes", { size: 13, f: bold, color: BLUE, gap: 6 });
       let n = 0;
       for (const md of rest) {
         n++;
         const where = [md.step ? STEPS[md.step] : null, md.room].filter(Boolean).join(" — ");
-        await drawMedia(md, (md.annex_title || `Annexe ${n}`) + (where ? ` · ${where}` : ""), 300);
+        const big = norm(md.annex_title) !== "";
+        if (big && md.media_type !== "video" && n > 1) newPage();
+        await drawMedia(md, (md.annex_title || `Annexe ${n}`) + (where ? ` · ${where}` : ""), big ? H - 2 * M - 90 : 300);
       }
     }
 
