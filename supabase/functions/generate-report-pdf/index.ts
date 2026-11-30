@@ -14,8 +14,10 @@
 //       seuls les médias non rattachés à une pièce du rapport restent en Annexes.
 // v11 : un média avec un titre d'annexe reste sous sa pièce (taille réduite) et est aussi repris
 //       en Annexes en taille maximale (pleine page) pour une meilleure lisibilité.
+// v12 : orientation EXIF respectée (photos iPhone verticales), images intégrées une seule fois,
+//       mise en page plus lisible (bandeau par pièce, constats en liste, médias 2 par ligne, légendes).
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
-import { PDFDocument, StandardFonts, rgb, PDFFont, PDFPage } from "npm:pdf-lib@1.17.1";
+import { PDFDocument, StandardFonts, rgb, degrees, PDFFont, PDFPage, PDFImage } from "npm:pdf-lib@1.17.1";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -36,6 +38,32 @@ const BLUE = rgb(0.118, 0.227, 0.541); // #1e3a8a
 const GREY = rgb(0.39, 0.45, 0.55);
 const DARK = rgb(0.06, 0.09, 0.16);
 const RED = rgb(0.86, 0.15, 0.15);
+const LIGHT = rgb(0.93, 0.95, 0.98);
+const LINE = rgb(0.85, 0.87, 0.9);
+
+// Orientation EXIF d'un JPEG (1 = normale, 3 = 180°, 6 = 90° horaire, 8 = 90° anti-horaire)
+const exifOrientation = (b: Uint8Array): number => {
+  if (b[0] !== 0xff || b[1] !== 0xd8) return 1;
+  let i = 2;
+  while (i + 4 < b.length) {
+    if (b[i] !== 0xff) return 1;
+    const marker = b[i + 1], len = (b[i + 2] << 8) | b[i + 3];
+    if (marker === 0xe1 && b[i + 4] === 0x45 && b[i + 5] === 0x78 && b[i + 6] === 0x69 && b[i + 7] === 0x66) {
+      const t = i + 10, le = b[t] === 0x49;
+      const u16 = (o: number) => le ? b[o] | (b[o + 1] << 8) : (b[o] << 8) | b[o + 1];
+      const u32 = (o: number) => le ? (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0 : ((b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3]) >>> 0;
+      const ifd = t + u32(t + 4), n = u16(ifd);
+      for (let k = 0; k < n; k++) {
+        const e = ifd + 2 + k * 12;
+        if (u16(e) === 0x0112) { const v = u16(e + 8); return v >= 1 && v <= 8 ? v : 1; }
+      }
+      return 1;
+    }
+    if (marker === 0xda) return 1;
+    i += 2 + len;
+  }
+  return 1;
+};
 
 // Bucket "documents" privé : chemin interne d'un lien public historique, et lien signé temporaire
 const storagePath = (u: string) => {
@@ -132,7 +160,7 @@ Deno.serve(async (req) => {
         y -= size + (o.gap ?? 4);
       }
     };
-    const rule = () => { need(10); page.drawLine({ start: { x: M, y: y - 4 }, end: { x: W - M, y: y - 4 }, thickness: 0.5, color: rgb(0.85, 0.87, 0.9) }); y -= 12; };
+    const rule = () => { need(10); page.drawLine({ start: { x: M, y: y - 4 }, end: { x: W - M, y: y - 4 }, thickness: 0.5, color: LINE }); y -= 12; };
     const kv = (k: string, v: string) => {
       need(14);
       page.drawText(safe(bold, k), { x: M, y: y - 10, size: 9.5, font: bold, color: GREY });
@@ -140,22 +168,60 @@ Deno.serve(async (req) => {
       lines.forEach((l, i) => { if (i) { need(13); } page.drawText(l, { x: M + 130, y: y - 10, size: 9.5, font, color: DARK }); y -= 13; });
       y -= 1;
     };
-    const loadImage = async (p: string) => {
-      const sp = storagePath(p);
-      let bytes: Uint8Array;
-      if (sp) {
-        const { data: blob, error: eD } = await admin.storage.from("documents").download(sp);
-        if (eD || !blob) throw new Error();
-        bytes = new Uint8Array(await blob.arrayBuffer());
-      } else {
-        const res = await fetch(p);
-        if (!res.ok) throw new Error();
-        bytes = new Uint8Array(await res.arrayBuffer());
+    type Pic = { img: PDFImage; orient: number };
+    const picCache = new Map<string, Promise<Pic>>();
+    const loadImage = (p: string): Promise<Pic> => {
+      if (!picCache.has(p)) picCache.set(p, (async () => {
+        const sp = storagePath(p);
+        let bytes: Uint8Array;
+        if (sp) {
+          const { data: blob, error: eD } = await admin.storage.from("documents").download(sp);
+          if (eD || !blob) throw new Error();
+          bytes = new Uint8Array(await blob.arrayBuffer());
+        } else {
+          const res = await fetch(p);
+          if (!res.ok) throw new Error();
+          bytes = new Uint8Array(await res.arrayBuffer());
+        }
+        const isPng = bytes[0] === 0x89 && bytes[1] === 0x50;
+        const isJpg = bytes[0] === 0xff && bytes[1] === 0xd8;
+        if (!isPng && !isJpg) throw new Error();
+        return isPng ? { img: await pdf.embedPng(bytes), orient: 1 } : { img: await pdf.embedJpg(bytes), orient: exifOrientation(bytes) };
+      })());
+      return picCache.get(p)!;
+    };
+    // Taille affichée (largeur, hauteur) une fois l'orientation appliquée
+    const dispSize = (pic: Pic) => {
+      const side = [5, 6, 7, 8].includes(pic.orient);
+      return side ? { w: pic.img.height, h: pic.img.width } : { w: pic.img.width, h: pic.img.height };
+    };
+    // Dessine la photo dans un cadre (coin haut-gauche X, Ytop) et renvoie la taille affichée
+    const drawPic = (pic: Pic, X: number, Ytop: number, maxW: number, maxH: number, md?: any) => {
+      const d = dispSize(pic);
+      const s = Math.min(maxW / d.w, maxH / d.h);
+      const dw = d.w * s, dh = d.h * s, Y = Ytop - dh;
+      const o = pic.orient;
+      if (o === 6 || o === 5) page.drawImage(pic.img, { x: X, y: Y + dh, width: dh, height: dw, rotate: degrees(-90) });
+      else if (o === 8 || o === 7) page.drawImage(pic.img, { x: X + dw, y: Y, width: dh, height: dw, rotate: degrees(90) });
+      else if (o === 3 || o === 4) page.drawImage(pic.img, { x: X + dw, y: Y + dh, width: dw, height: dh, rotate: degrees(180) });
+      else page.drawImage(pic.img, { x: X, y: Y, width: dw, height: dh });
+      page.drawRectangle({ x: X, y: Y, width: dw, height: dh, borderColor: LINE, borderWidth: 0.5 });
+      if (md && md.target_x !== null && md.target_y !== null && md.target_x !== undefined) {
+        const cx = X + dw * Number(md.target_x) / 100, cy = Ytop - dh * Number(md.target_y) / 100;
+        const r = Math.max(8, Math.min(14, dw / 20));
+        page.drawCircle({ x: cx, y: cy, size: r, borderColor: RED, borderWidth: 2 });
+        page.drawLine({ start: { x: cx - r * 1.5, y: cy }, end: { x: cx + r * 1.5, y: cy }, thickness: 1.5, color: RED });
+        page.drawLine({ start: { x: cx, y: cy - r * 1.5 }, end: { x: cx, y: cy + r * 1.5 }, thickness: 1.5, color: RED });
       }
-      const isPng = bytes[0] === 0x89 && bytes[1] === 0x50;
-      const isJpg = bytes[0] === 0xff && bytes[1] === 0xd8;
-      if (!isPng && !isJpg) throw new Error();
-      return isPng ? await pdf.embedPng(bytes) : await pdf.embedJpg(bytes);
+      return { dw, dh };
+    };
+    // Section : titre bleu souligné
+    const section = (t: string) => {
+      need(40);
+      y -= 6;
+      text(t, { size: 14, f: bold, color: BLUE, gap: 3 });
+      page.drawLine({ start: { x: M, y: y }, end: { x: W - M, y: y }, thickness: 1.2, color: BLUE });
+      y -= 10;
     };
 
     // En-tête
@@ -171,7 +237,7 @@ Deno.serve(async (req) => {
     }
     y = H - 92;
 
-    text("Mandat", { size: 13, f: bold, color: BLUE, gap: 6 });
+    section("Mandat");
     kv("Référence", m?.reference ?? "–");
     if (m?.insurer_file_number) kv("N° dossier assureur", String(m.insurer_file_number));
     kv("Type", TYPES[m?.mandate_type] ?? m?.mandate_type ?? "–");
@@ -191,7 +257,7 @@ Deno.serve(async (req) => {
     if (m?.presence_verified_at) {
       kv("Présence vérifiée", `${m.presence_method === "decharge" ? "Décharge (bénéficiaire sans e-mail)" : "Code envoyé par e-mail au bénéficiaire"} · ${fmtDate(m.presence_verified_at)}`);
     }
-    rule();
+    y -= 6;
 
     // v9 : accord du bénéficiaire aux investigations destructives (RDFS, CGU art. 7.7)
     const { data: consents } = await admin.from("destructive_consents")
@@ -199,7 +265,7 @@ Deno.serve(async (req) => {
       .eq("mandate_id", report.mandate_id).order("consented_at");
     if (consents?.length) {
       const ROLES: Record<string, string> = { beneficiaire: "Bénéficiaire", occupant: "Occupant", representant: "Représentant" };
-      text("Accord pour investigations destructives", { size: 13, f: bold, color: BLUE, gap: 6 });
+      section("Accord pour investigations destructives");
       for (const c of consents) {
         need(60);
         kv("Signataire", `${c.signatory_name} (${ROLES[c.signatory_role] ?? c.signatory_role})`);
@@ -209,42 +275,78 @@ Deno.serve(async (req) => {
         text(`Texte d'accord version ${c.consent_version}, recueilli sur l'appareil de l'expert.`, { size: 8, color: GREY });
         y -= 4;
       }
-      rule();
+      y -= 6;
     }
 
-    // v10 : médias capturés (éditeur) — photo pleine largeur, cible de précision et commentaire
+    // v10/v12 : médias capturés (éditeur) — vignettes 2 par ligne avec légende, ou pleine page en annexe
     const norm = (v: unknown) => String(v ?? "").trim().toLowerCase();
     const placed = new Set<string>();
-    const drawMedia = async (md: any, title: string | null, maxH: number) => {
-      need(40);
-      if (title) text(title, { size: 10, f: bold });
+    const CAP = 9;
+    const captionLines = (md: any, title: string | null, maxW: number) => {
+      const out: { t: string; f: PDFFont; c: any }[] = [];
+      if (title) for (const l of wrap(title, bold, CAP, maxW)) out.push({ t: l, f: bold, c: DARK });
+      if (md.comment) for (const l of wrap(md.comment, font, CAP, maxW)) out.push({ t: l, f: font, c: GREY });
+      return out;
+    };
+    const mediaGrid = async (list: { md: any; title: string | null }[]) => {
+      const gap = 14, cw = (W - 2 * M - gap) / 2, maxH = 250;
+      for (let i = 0; i < list.length; i += 2) {
+        const row = list.slice(i, i + 2);
+        const cells = await Promise.all(row.map(async ({ md, title }) => {
+          let pic: Pic | null = null;
+          if (md.media_type !== "video") { try { pic = await loadImage(md.file_url); } catch { pic = null; } }
+          let h = 40;
+          if (pic) { const d = dispSize(pic); h = d.h * Math.min(cw / d.w, maxH / d.h); }
+          const cap = captionLines(md, title, cw);
+          return { md, pic, h, cap };
+        }));
+        const rowH = Math.max(...cells.map((c) => c.h + 6 + c.cap.length * (CAP + 3)));
+        need(rowH + 10);
+        const top = y;
+        cells.forEach((c, k) => {
+          const X = M + k * (cw + gap);
+          let yy = top;
+          if (c.pic) {
+            const { dh } = drawPic(c.pic, X, yy, cw, maxH, c.md);
+            yy -= dh + 6;
+          } else {
+            page.drawRectangle({ x: X, y: yy - 34, width: cw, height: 34, color: LIGHT });
+            const msg = c.md.media_type === "video" ? "Vidéo jointe au dossier (consultable dans l'application)" : "Photo non intégrable (format non pris en charge)";
+            page.drawText(safe(font, msg), { x: X + 8, y: yy - 21, size: 8.5, font, color: GREY });
+            yy -= 40;
+          }
+          for (const l of c.cap) { page.drawText(l.t, { x: X, y: yy - CAP, size: CAP, font: l.f, color: l.c }); yy -= CAP + 3; }
+        });
+        y = top - rowH - 10;
+      }
+    };
+    const annexPage = async (md: any, title: string) => {
+      const maxW = W - 2 * M;
+      text(title, { size: 11, f: bold });
+      y -= 4;
       if (md.media_type === "video") {
         text("Vidéo jointe au dossier (consultable dans l'application).", { size: 9, color: GREY });
       } else {
         try {
-          const img = await loadImage(md.file_url);
-          const maxW = W - 2 * M;
-          const s = Math.min(maxW / img.width, maxH / img.height);
-          const w = img.width * s, h = img.height * s;
-          need(h + 8);
-          page.drawImage(img, { x: M, y: y - h, width: w, height: h });
-          if (md.target_x !== null && md.target_y !== null) {
-            const cx = M + w * Number(md.target_x) / 100, cy = y - h * Number(md.target_y) / 100;
-            page.drawCircle({ x: cx, y: cy, size: 12, borderColor: RED, borderWidth: 2 });
-            page.drawLine({ start: { x: cx - 18, y: cy }, end: { x: cx + 18, y: cy }, thickness: 1.5, color: RED });
-            page.drawLine({ start: { x: cx, y: cy - 18 }, end: { x: cx, y: cy + 18 }, thickness: 1.5, color: RED });
-          }
-          y -= h + 6;
+          const pic = await loadImage(md.file_url);
+          const commentH = md.comment ? wrap(md.comment, font, 10, maxW).length * 14 + 10 : 0;
+          const maxH = Math.max(200, y - (M + 24) - commentH);
+          const d = dispSize(pic);
+          const s = Math.min(maxW / d.w, maxH / d.h);
+          need(d.h * s + 8);
+          const X = M + (maxW - d.w * s) / 2;
+          const { dh } = drawPic(pic, X, y, maxW, maxH, md);
+          y -= dh + 8;
         } catch {
-          text("Photo non intégrable (format non pris en charge).", { size: 8, color: GREY });
+          text("Photo non intégrable (format non pris en charge).", { size: 9, color: GREY });
         }
       }
-      if (md.comment) text(md.comment, { size: 10, color: GREY });
-      y -= 6;
+      if (md.comment) text("Commentaire : " + md.comment, { size: 10, color: GREY });
+      y -= 10;
     };
 
     // Pièces par étape
-    text("Constats par pièce", { size: 13, f: bold, color: BLUE, gap: 6 });
+    section("Constats par pièce");
     if (!rooms?.length) text("Aucune pièce renseignée.", { color: GREY });
 
     // Étapes non réalisées, jugées non pertinentes par l'expert
@@ -257,33 +359,44 @@ Deno.serve(async (req) => {
     }
 
     for (const r of rooms ?? []) {
-      need(60);
+      need(90);
       y -= 4;
-      text(`${STEPS[r.step] ?? "Étape " + r.step} — ${[r.room, r.wall, r.matiere].filter(Boolean).join(" · ")}`, { size: 11, f: bold });
+      // Bandeau de la pièce
+      const head = safe(bold, `${STEPS[r.step] ?? "Étape " + r.step} — ${[r.room, r.wall, r.matiere].filter(Boolean).join(" · ")}`);
+      page.drawRectangle({ x: M, y: y - 22, width: W - 2 * M, height: 22, color: LIGHT });
+      page.drawRectangle({ x: M, y: y - 22, width: 3, height: 22, color: BLUE });
+      page.drawText(head, { x: M + 10, y: y - 15, size: 11, font: bold, color: BLUE });
+      y -= 30;
       const c: string[] = [];
       if (r.step <= 2 && r.infiltration !== null) c.push(r.infiltration ? "Infiltration constatée" : "Infiltration non constatée");
       if (r.moisissure) c.push("Présence de moisissure");
       if (r.peinture_endommagee) c.push("Peinture ou revêtement endommagé");
       if (r.step === 3 && r.gaz_detecte !== null) c.push(r.gaz_detecte ? "Gaz détecté" : "Gaz non détecté");
       if (r.sonde_type) c.push(`Sonde ${r.sonde_type === "picot" ? "à picot" : "à boule"} : ${r.sonde_percent ?? "–"} %`);
-      text(c.length ? c.join(" · ") : "Aucun constat coché", { size: 10 });
-      if (r.commentaire) text(r.commentaire, { size: 10, color: GREY });
+      text("Constats", { size: 9.5, f: bold, color: GREY, gap: 3 });
+      if (!c.length) text("Aucun constat coché", { size: 10, x: M + 8, color: GREY });
+      for (const it of c) text("•  " + it, { size: 10, x: M + 8, gap: 3 });
+      if (r.commentaire) {
+        y -= 3;
+        text("Commentaire de l'expert", { size: 9.5, f: bold, color: GREY, gap: 3 });
+        text(r.commentaire, { size: 10, x: M + 8 });
+      }
+      y -= 4;
 
-      // Photos : 3 par ligne
+      // Photos historiques de la pièce : 3 par ligne, orientation respectée
       const photos: string[] = r.photos ?? [];
-      const pw = (W - 2 * M - 2 * 10) / 3, ph = pw * 0.75;
+      const pw = (W - 2 * M - 2 * 10) / 3, ph = pw * 1.33;
       let col = 0;
       for (const p of photos) {
         try {
-          const img = await loadImage(p);
+          const pic = await loadImage(p);
           if (col === 0) need(ph + 8);
-          const s = Math.min(pw / img.width, ph / img.height);
-          page.drawImage(img, { x: M + col * (pw + 10), y: y - ph, width: img.width * s, height: img.height * s });
+          drawPic(pic, M + col * (pw + 10), y, pw, ph);
           col = (col + 1) % 3;
           if (col === 0) y -= ph + 8;
         } catch {
           if (col !== 0) { y -= ph + 8; col = 0; }
-          text("Photo non intégrable (format non pris en charge) : " + p, { size: 8, color: GREY });
+          text("Photo non intégrable (format non pris en charge).", { size: 8, color: GREY });
         }
       }
       if (col !== 0) y -= ph + 8;
@@ -291,39 +404,42 @@ Deno.serve(async (req) => {
       // v10 : médias capturés pour cette étape et cette pièce, placés sous la pièce
       const own = (medias ?? []).filter((md: any) =>
         !placed.has(md.id) && Number(md.step) === Number(r.step) && norm(md.room) !== "" && norm(md.room) === norm(r.room));
-      for (const md of own) {
-        placed.add(md.id);
-        const t = norm(md.annex_title) ? `${String(md.annex_title).trim()} (agrandie en annexe)` : null;
-        await drawMedia(md, t, 240);
+      if (own.length) {
+        y -= 2;
+        need(300); // garde le titre avec la première ligne de vignettes
+        text(`Médias (${own.length})`, { size: 9.5, f: bold, color: GREY, gap: 5 });
+        own.forEach((md: any) => placed.add(md.id));
+        await mediaGrid(own.map((md: any, i: number) => ({
+          md,
+          title: norm(md.annex_title) ? `${String(md.annex_title).trim()} — agrandie en annexe` : `Photo ${i + 1}`,
+        })));
       }
-      rule();
+      y -= 6;
     }
 
     // Synthèse
-    text("Synthèse", { size: 13, f: bold, color: BLUE, gap: 6 });
+    section("Synthèse");
     const hyp: string[] = report.hypotheses ?? [];
-    text("Hypothèses", { size: 11, f: bold });
-    if (!hyp.length) text("Aucune hypothèse.", { size: 10, color: GREY });
-    hyp.forEach((h, i) => text(`${i + 1}. ${h}`, { size: 10 }));
-    y -= 4;
-    text("Conclusion", { size: 11, f: bold });
-    text(report.rapport_conclusions || "Pas de conclusion.", { size: 10 });
-    y -= 4;
-    text("Préconisations et réserves", { size: 11, f: bold });
-    text(report.preconisations_reserves || "Aucune.", { size: 10, color: report.preconisations_reserves ? DARK : GREY });
+    text("Hypothèses", { size: 11, f: bold, gap: 5 });
+    if (!hyp.length) text("Aucune hypothèse.", { size: 10, x: M + 8, color: GREY });
+    hyp.forEach((h, i) => text(`${i + 1}. ${h}`, { size: 10, x: M + 8 }));
+    y -= 8;
+    text("Conclusion", { size: 11, f: bold, gap: 5 });
+    text(report.rapport_conclusions || "Pas de conclusion.", { size: 10, x: M + 8 });
+    y -= 8;
+    text("Préconisations et réserves", { size: 11, f: bold, gap: 5 });
+    text(report.preconisations_reserves || "Aucune.", { size: 10, x: M + 8, color: report.preconisations_reserves ? DARK : GREY });
 
     // Annexes : médias non rattachés à une pièce, et médias titrés (repris en taille maximale)
     const rest = (medias ?? []).filter((md: any) => !placed.has(md.id) || norm(md.annex_title) !== "");
     if (rest.length) {
-      if (norm(rest[0].annex_title) !== "" && rest[0].media_type !== "video") newPage(); else { y -= 8; rule(); }
-      text("Annexes", { size: 13, f: bold, color: BLUE, gap: 6 });
       let n = 0;
       for (const md of rest) {
         n++;
         const where = [md.step ? STEPS[md.step] : null, md.room].filter(Boolean).join(" — ");
-        const big = norm(md.annex_title) !== "";
-        if (big && md.media_type !== "video" && n > 1) newPage();
-        await drawMedia(md, (md.annex_title || `Annexe ${n}`) + (where ? ` · ${where}` : ""), big ? H - 2 * M - 90 : 300);
+        newPage();
+        if (n === 1) section("Annexes");
+        await annexPage(md, `Annexe ${n} — ${md.annex_title || "Photo"}${where ? ` · ${where}` : ""}`);
       }
     }
 
