@@ -16,6 +16,8 @@
 //       en Annexes en taille maximale (pleine page) pour une meilleure lisibilité.
 // v12 : orientation EXIF respectée (photos iPhone verticales), images intégrées une seule fois,
 //       mise en page plus lisible (bandeau par pièce, constats en liste, médias 2 par ligne, légendes).
+// v13 : « Résumé du rapport » avant les constats : une carte colorée par étape d'inspection (statut,
+//       nombre de pièces, nombre de médias, constat clé), inspections réalisées en une phrase, conclusion.
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 import { PDFDocument, StandardFonts, rgb, degrees, PDFFont, PDFPage, PDFImage } from "npm:pdf-lib@1.17.1";
 
@@ -345,18 +347,82 @@ Deno.serve(async (req) => {
       y -= 10;
     };
 
+    // v13 : Résumé du rapport — 4 cartes (une par étape), puis la conclusion
+    {
+      const skippedSet = new Set<number>((report.skipped_steps ?? []).map(Number));
+      const COLORS: Record<number, any> = {
+        1: rgb(0.145, 0.388, 0.922), // bleu
+        2: rgb(0.851, 0.467, 0.024), // orange (colorant / fluorine)
+        3: rgb(0.051, 0.580, 0.533), // vert d'eau (gaz)
+        4: rgb(0.486, 0.227, 0.929), // violet (sonde)
+      };
+      const SHORT: Record<number, string> = { 1: "Inspection visuelle", 2: "Colorant et fluorine", 3: "Gaz traceur", 4: "Relevé de sonde" };
+      const LOW: Record<number, string> = { 1: "visuelle", 2: "au colorant et à la fluorine", 3: "au gaz traceur", 4: "à la sonde" };
+      const roomsOf = (n: number) => (rooms ?? []).filter((r: any) => Number(r.step) === n);
+      const mediaOf = (n: number) => (medias ?? []).filter((md: any) => Number(md.step) === n);
+      const done = [1, 2, 3, 4].filter((n) => !skippedSet.has(n) && (roomsOf(n).length > 0 || mediaOf(n).length > 0));
+      const keyFact = (n: number) => {
+        const rs = roomsOf(n);
+        if (!rs.length) return "";
+        if (n <= 2) { const k = rs.filter((r: any) => r.infiltration === true).length; return k ? `Infiltration : ${k} pièce${k > 1 ? "s" : ""}` : "Aucune infiltration"; }
+        if (n === 3) { const k = rs.filter((r: any) => r.gaz_detecte === true).length; return k ? `Gaz détecté : ${k} pièce${k > 1 ? "s" : ""}` : "Gaz non détecté"; }
+        const vals = rs.map((r: any) => Number(r.sonde_percent)).filter((v: number) => !isNaN(v));
+        return vals.length ? `Humidité max : ${Math.max(...vals)} %` : "";
+      };
+
+      section("Résumé du rapport");
+      const phrase = done.length === 0
+        ? "Aucune inspection renseignée."
+        : done.length === 1
+          ? `Inspection ${LOW[done[0]]} uniquement.`
+          : `Inspections réalisées : ${done.map((n) => SHORT[n].toLowerCase()).join(", ")}.`;
+      text(phrase, { size: 10.5, f: bold, gap: 8 });
+
+      const gap = 10, cw = (W - 2 * M - 3 * gap) / 4, ch = 112;
+      need(ch + 10);
+      const top = y;
+      [1, 2, 3, 4].forEach((n, k) => {
+        const X = M + k * (cw + gap);
+        const active = done.includes(n);
+        const col = active ? COLORS[n] : rgb(0.6, 0.63, 0.68);
+        const bg = active ? LIGHT : rgb(0.96, 0.96, 0.97);
+        page.drawRectangle({ x: X, y: top - ch, width: cw, height: ch, color: bg, borderColor: active ? col : LINE, borderWidth: active ? 1 : 0.5 });
+        page.drawRectangle({ x: X, y: top - 26, width: cw, height: 26, color: col });
+        page.drawText(String(n), { x: X + 8, y: top - 19, size: 14, font: bold, color: rgb(1, 1, 1) });
+        const nameLines = wrap(SHORT[n], bold, 8.5, cw - 30);
+        nameLines.slice(0, 2).forEach((l, i) => page.drawText(l, { x: X + 24, y: top - (nameLines.length > 1 ? 11 : 16) - i * 10, size: 8.5, font: bold, color: rgb(1, 1, 1) }));
+        let yy = top - 42;
+        const status = active ? "Réalisée" : (skippedSet.has(n) ? "Non pertinente" : "Non réalisée");
+        page.drawText(safe(bold, status), { x: X + 8, y: yy, size: 10, font: bold, color: active ? col : GREY });
+        yy -= 18;
+        const nr = roomsOf(n).length, nm = mediaOf(n).length;
+        page.drawText(safe(font, `${nr} pièce${nr > 1 ? "s" : ""}`), { x: X + 8, y: yy, size: 9.5, font, color: active ? DARK : GREY });
+        yy -= 13;
+        page.drawText(safe(font, `${nm} média${nm > 1 ? "s" : ""}`), { x: X + 8, y: yy, size: 9.5, font, color: active ? DARK : GREY });
+        yy -= 15;
+        const kf = active ? keyFact(n) : "";
+        if (kf) wrap(kf, font, 8, cw - 16).slice(0, 2).forEach((l, i) => page.drawText(l, { x: X + 8, y: yy - i * 10, size: 8, font, color: GREY }));
+      });
+      y = top - ch - 16;
+
+      // Conclusion mise en avant
+      const concl = report.rapport_conclusions || "Pas de conclusion.";
+      const lines = wrap(concl, font, 10.5, W - 2 * M - 24);
+      const bh = 30 + lines.length * 14;
+      need(bh + 10);
+      page.drawRectangle({ x: M, y: y - bh, width: W - 2 * M, height: bh, color: LIGHT });
+      page.drawRectangle({ x: M, y: y - bh, width: 3, height: bh, color: BLUE });
+      page.drawText(safe(bold, "Conclusion"), { x: M + 12, y: y - 16, size: 10, font: bold, color: BLUE });
+      lines.forEach((l, i) => page.drawText(l, { x: M + 12, y: y - 32 - i * 14, size: 10.5, font, color: DARK }));
+      y -= bh + 10;
+      text("Le détail des constats par pièce, la synthèse complète et les annexes suivent.", { size: 8.5, color: GREY, gap: 10 });
+    }
+
     // Pièces par étape
     section("Constats par pièce");
     if (!rooms?.length) text("Aucune pièce renseignée.", { color: GREY });
 
-    // Étapes non réalisées, jugées non pertinentes par l'expert
-    const skipped: number[] = (report.skipped_steps ?? []).map(Number).filter((n: number) => STEPS[n]);
-    if (skipped.length) {
-      need(30);
-      text("Étapes non réalisées (jugées non pertinentes par l'expert)", { size: 11, f: bold });
-      for (const s of skipped) text(`${STEPS[s]} : test non pertinent pour ce dossier`, { size: 10, color: GREY });
-      y -= 4;
-    }
+    // Les étapes non pertinentes sont indiquées dans les cartes du résumé (v13)
 
     for (const r of rooms ?? []) {
       need(90);
