@@ -37,7 +37,7 @@ Deno.serve(async (req) => {
     const cat: Record<string, any> = {};
     for (const c of catalog ?? []) cat[c.code] = c;
     const codes: string[] = (b.kpis?.length ? b.kpis : Object.keys(cat));
-    const commented = b.mode === "commente";
+    const grouped = b.mode === "commente"; // « Groupé par thème » (valeur historique : commente)
 
     const pdf = await PDFDocument.create();
     pdf.setTitle("Rapport KPI PLOMI");
@@ -66,18 +66,28 @@ Deno.serve(async (req) => {
       { x: M, y: H - 54, size: 10, font, color: rgb(0.85, 0.89, 1) });
     y = H - 84;
     line(`Généré le ${new Date().toLocaleString("fr-FR", { timeZone: "Europe/Paris" })} par ${user.email}`, { size: 9, color: GREY });
-    line(commented ? "Rapport de présentation : chaque indicateur est accompagné de son thème et de son unité." : "Relevé brut des indicateurs.", { size: 9, color: GREY });
+    line(grouped ? "Indicateurs groupés par thème." : "Relevé simple des indicateurs.", { size: 9, color: GREY });
     y -= 6;
 
     for (const r of rep.rows ?? []) {
       need(40); y -= 6;
       line(r.label ?? "", { size: 13, f: bold, color: BLUE });
-      for (const code of codes) {
-        const c = cat[code]; if (!c) continue;
-        const v = r.values?.[code];
-        const val = !c.available ? "donnée non collectée" : (v === null || v === undefined ? "–" : `${v}${c.unit && c.unit !== "texte" && c.unit !== "nb" ? " " + c.unit : ""}`);
-        if (commented) line(`${c.label} (${c.theme}) : ${val}`, { size: 10 });
-        else line(`${c.label} : ${val}`, { size: 10 });
+      const fmt = (code: string) => {
+        const c = cat[code], v = r.values?.[code];
+        return !c.available ? "donnée non collectée" : (v === null || v === undefined ? "–" : `${v}${c.unit && c.unit !== "texte" && c.unit !== "nb" ? " " + c.unit : ""}`);
+      };
+      const sel = codes.filter((code) => cat[code]);
+      if (grouped) {
+        // Regroupement par thème, dans l'ordre du catalogue
+        const themes: string[] = [];
+        for (const code of sel) if (!themes.includes(cat[code].theme)) themes.push(cat[code].theme);
+        for (const t of themes) {
+          need(30); y -= 4;
+          line(t, { size: 11, f: bold, color: DARK });
+          for (const code of sel.filter((c) => cat[c].theme === t)) line(`${cat[code].label} : ${fmt(code)}`, { size: 10, x: M + 12 });
+        }
+      } else {
+        for (const code of sel) line(`${cat[code].label} : ${fmt(code)}`, { size: 10 });
       }
     }
     if (!(rep.rows ?? []).length) line("Aucun expert sélectionné.", { color: GREY });
