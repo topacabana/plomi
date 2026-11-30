@@ -20,6 +20,7 @@
 //       nombre de pièces, nombre de médias, constat clé), inspections réalisées en une phrase, conclusion.
 // v14 : vidéos consultables depuis le PDF : lien court (table short_links, Edge Function l) valable 30 jours,
 //       QR code et lien cliquable dans l'encadré de la vidéo.
+// v15 : la synthèse reste d'un seul tenant (passe entière à la page suivante si elle ne tient pas).
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 import { PDFDocument, StandardFonts, rgb, degrees, PDFFont, PDFPage, PDFImage, PDFName, PDFString } from "npm:pdf-lib@1.17.1";
 import qrcode from "npm:qrcode-generator@1.4.4";
@@ -554,9 +555,17 @@ Deno.serve(async (req) => {
       y -= 6;
     }
 
-    // Synthèse
-    section("Synthèse");
+    // Synthèse (v15 : bloc d'un seul tenant si elle tient sur une page)
     const hyp: string[] = report.hypotheses ?? [];
+    {
+      const tw = W - 2 * M - 8;
+      const lines = (t: string) => wrap(t, font, 10, tw).length;
+      const hH = (hyp.length ? hyp.reduce((a, h, i) => a + lines(`${i + 1}. ${h}`), 0) : 1) * 14;
+      const total = 40 + 3 * 20 + hH + lines(report.rapport_conclusions || "Pas de conclusion.") * 14
+        + lines(report.preconisations_reserves || "Aucune.") * 14 + 16;
+      if (total < H - 2 * M - 40) need(total);
+    }
+    section("Synthèse");
     text("Hypothèses", { size: 11, f: bold, gap: 5 });
     if (!hyp.length) text("Aucune hypothèse.", { size: 10, x: M + 8, color: GREY });
     hyp.forEach((h, i) => text(`${i + 1}. ${h}`, { size: 10, x: M + 8 }));
