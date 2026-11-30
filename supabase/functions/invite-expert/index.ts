@@ -29,6 +29,37 @@ Deno.serve(async (req) => {
 
     const body = await req.json();
     const data = body?.data ?? body ?? {};
+
+    // Mode modification (Détails_expert → Expert_création/{id}) : met à jour la fiche d'un expert
+    // de la base de l'organisation du superviseur. L'e-mail (compte de connexion) n'est pas modifié.
+    if (body?.expert_id) {
+      const id = String(body.expert_id);
+      const { data: me2 } = await admin.from("user_profiles").select("organization_id").eq("id", me.id).maybeSingle();
+      const { data: link } = await admin.from("org_experts").select("expert_id")
+        .eq("organization_id", me2?.organization_id ?? "").eq("expert_id", id).maybeSingle();
+      if (!link) return json({ error: "Cet expert n'est pas dans votre base" }, 403);
+      const t = (k: string) => { const v = String(data[k] ?? "").trim(); return v || null; };
+      if (!t("first_name") || !t("last_name")) return json({ error: "Le prénom et le nom sont obligatoires" }, 400);
+      if (!t("company_name")) return json({ error: "La société est obligatoire" }, 400);
+      const upd: Record<string, unknown> = {
+        first_name: t("first_name"), last_name: t("last_name"), phone: t("phone"),
+        company_name: t("company_name"), siret: t("siret"), address_line_1: t("address_line_1"),
+        postal_code: t("postal_code"), city: t("city"), coverage_zone: t("coverage_zone"), updated_at: new Date().toISOString(),
+      };
+      // Agréments : remplacés seulement s'ils sont transmis (liste non vide)
+      if (Array.isArray(data.agreements) && data.agreements.length) upd.agreements = data.agreements.map((x: unknown) => String(x).toLowerCase());
+      const { data: ex, error: upErr } = await admin.from("experts").update(upd).eq("id", id).select("user_id").maybeSingle();
+      if (upErr || !ex) return json({ error: upErr?.message ?? "Expert introuvable" }, 400);
+      if (ex.user_id) {
+        await admin.from("user_profiles").update({ first_name: upd.first_name, last_name: upd.last_name, phone: upd.phone }).eq("id", ex.user_id);
+      }
+      await admin.from("activity_logs").insert({
+        user_id: me.id, entity_type: "user", entity_id: id, action: "expert_updated",
+        new_values_json: { fields: Object.keys(upd).filter((k) => k !== "updated_at") },
+      });
+      return json({ expert_id: id, updated: true });
+    }
+
     const email = String(data.email ?? "").trim().toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ error: "E-mail invalide" }, 400);
 
