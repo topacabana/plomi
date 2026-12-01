@@ -23,11 +23,17 @@ Deno.serve(async (req) => {
   try { token = (await req.json())?.token ?? ""; } catch { /* corps vide */ }
   if (!token) return json({ error: "Jeton manquant" }, 401);
 
-  const { data, error } = await db.rpc("geocode_pending", { p_token: token, p_limit: 25 });
-  if (error) return json({ error: error.message }, 401);
-  const items: Item[] = data?.items ?? [];
-
+  // Un seul passage à la fois (bail en base) ; jusqu'à 4 lots de 25 tant qu'il reste des adresses.
+  const run = crypto.randomUUID();
   const results: Record<string, unknown>[] = [];
+  let busy = false, stop = false;
+  for (let lot = 0; lot < 4 && !stop; lot++) {
+  const { data, error } = await db.rpc("geocode_pending", { p_token: token, p_limit: 25, p_run: run });
+  if (error) return json({ error: error.message }, 401);
+  if (data?.busy) { busy = true; break; }
+  const items: Item[] = data?.items ?? [];
+  if (!items.length) break;
+
   for (const [i, it] of items.entries()) {
     // La Géoplateforme limite le débit (50 requêtes/s par IP, partagée avec les autres projets) :
     // un import CSV déclenche une rafale, on espace donc les appels.
@@ -52,6 +58,7 @@ Deno.serve(async (req) => {
     } catch (e) {
       // Service indisponible : on n'écrit rien, le prochain passage (15 min) réessaiera, et on s'arrête.
       results.push({ kind: it.kind, id: it.id, ok: false, error: "Géoplateforme indisponible : " + (e as Error).message });
+      stop = true;
       break;
     }
     const { error: saveErr } = await db.rpc("geocode_save_place", {
@@ -59,5 +66,7 @@ Deno.serve(async (req) => {
     });
     results.push({ kind: it.kind, id: it.id, ok: !err, error: err ?? saveErr?.message ?? null });
   }
-  return json({ processed: results.length, results });
+  }
+  if (!busy) await db.rpc("geocode_release", { p_token: token, p_run: run });
+  return json({ processed: results.length, busy, results });
 });
