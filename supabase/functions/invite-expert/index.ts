@@ -46,8 +46,8 @@ Deno.serve(async (req) => {
         company_name: t("company_name"), siret: t("siret"), address_line_1: t("address_line_1"),
         postal_code: t("postal_code"), city: t("city"), coverage_zone: t("coverage_zone"), updated_at: new Date().toISOString(),
       };
-      // Agréments : remplacés seulement s'ils sont transmis (liste non vide)
-      if (Array.isArray(data.agreements) && data.agreements.length) upd.agreements = data.agreements.map((x: unknown) => String(x).toLowerCase());
+      // Conventions : remplacées dès qu'une liste est transmise (cases à cocher : une liste vide = aucune)
+      if (Array.isArray(data.agreements)) upd.agreements = data.agreements.map((x: unknown) => String(x).toLowerCase());
       const { data: ex, error: upErr } = await admin.from("experts").update(upd).eq("id", id).select("user_id").maybeSingle();
       if (upErr || !ex) return json({ error: upErr?.message ?? "Expert introuvable" }, 400);
       if (ex.user_id) {
