@@ -22,6 +22,8 @@
 //       QR code et lien cliquable dans l'encadré de la vidéo.
 // v15 : la synthèse reste d'un seul tenant (passe entière à la page suivante si elle ne tient pas).
 // v16 : photo d'annexe sans commentaire : plus de saut de page (titre seul + photo sur la page suivante).
+// v17 : mode interne pour le PDF figé du super archivage (appel par freeze-mandate-pdf avec le jeton des
+//       tâches planifiées) : pas d'utilisateur, pas de lien court vidéo (vidéos conservées à part 5 ans).
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 import { PDFDocument, StandardFonts, rgb, degrees, PDFFont, PDFPage, PDFImage, PDFName, PDFString } from "npm:pdf-lib@1.17.1";
 import qrcode from "npm:qrcode-generator@1.4.4";
@@ -96,7 +98,7 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Méthode non autorisée" }, 405);
 
   try {
-    const { report_id } = await req.json().catch(() => ({}));
+    const { report_id, internal_token } = await req.json().catch(() => ({}));
     if (!report_id) return json({ error: "report_id manquant" }, 400);
 
     const url = Deno.env.get("SUPABASE_URL")!;
@@ -106,17 +108,26 @@ Deno.serve(async (req) => {
     });
     const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
-    const { data: u } = await asUser.auth.getUser();
-    const userId = u?.user?.id;
-    if (!userId) return json({ error: "Utilisateur non connecté" }, 401);
+    // v17 : appel interne (tâche planifiée) : jeton vérifié en base, aucun utilisateur
+    let archiveMode = false;
+    if (internal_token) {
+      const { data: ok } = await admin.rpc("cron_token_ok", { p_token: internal_token });
+      if (ok !== true) return json({ error: "Jeton invalide" }, 401);
+      archiveMode = true;
+    }
+    const { data: u } = archiveMode ? { data: null } : await asUser.auth.getUser();
+    const userId: string | null = archiveMode ? null : (u?.user?.id ?? null);
+    if (!archiveMode && !userId) return json({ error: "Utilisateur non connecté" }, 401);
 
     // ---- Données
     const { data: report, error: eR } = await admin.from("rdf_reports").select("*").eq("id", report_id).single();
     if (eR || !report) return json({ error: "Rapport introuvable" }, 404);
 
-    const { data: profile } = await admin.from("user_profiles").select("role,organization_id").eq("id", userId).maybeSingle();
+    const { data: profile } = userId
+      ? await admin.from("user_profiles").select("role,organization_id").eq("id", userId).maybeSingle()
+      : { data: null };
     const { data: mOrg } = await admin.from("mandates").select("insurance_org_id").eq("id", report.mandate_id).maybeSingle();
-    const allowed = report.created_by === userId ||
+    const allowed = archiveMode || report.created_by === userId ||
       (profile?.role === "gestionnaire_assurance" && !!profile?.organization_id && profile.organization_id === mOrg?.insurance_org_id);
     if (!allowed) return json({ error: "Accès refusé" }, 403);
 
@@ -258,6 +269,7 @@ Deno.serve(async (req) => {
     // v14 : lien court de 30 jours vers la vidéo (créé une fois par vidéo et par génération)
     const videoLinks = new Map<string, Promise<string | null>>();
     const videoLink = (md: any): Promise<string | null> => {
+      if (archiveMode) return Promise.resolve(null); // v17 : vidéo conservée à part, pas de lien de 30 jours
       if (!videoLinks.has(md.id)) videoLinks.set(md.id, (async () => {
         const sp = storagePath(md.file_url);
         if (!sp) return md.file_url || null;
@@ -288,7 +300,7 @@ Deno.serve(async (req) => {
         wrap(`Scannez le QR code ou cliquez. Lien valable ${VIDEO_LINK_DAYS} jours.`, font, 7.5, w - (tx - X) - 8)
           .forEach((l, i) => page.drawText(l, { x: tx, y: Ytop - 62 - i * 9, size: 7.5, font, color: GREY }));
       } else {
-        page.drawText(safe(font, "Consultable dans l'application"), { x: tx, y: Ytop - 44, size: 8.5, font, color: GREY });
+        page.drawText(safe(font, archiveMode ? "Vidéo conservée 5 ans, fournie sur demande" : "Consultable dans l'application"), { x: tx, y: Ytop - 44, size: 8.5, font, color: GREY });
       }
       return VIDEO_H;
     };
@@ -324,7 +336,9 @@ Deno.serve(async (req) => {
     kv("Statut du rapport", report.status === "validated" ? "Validé" : "Envoyé, en attente de validation");
     // v9 : vérification de présence de l'expert chez le bénéficiaire
     if (m?.presence_verified_at) {
-      kv("Présence vérifiée", `${m.presence_method === "decharge" ? "Décharge (bénéficiaire sans e-mail)" : "Code envoyé par e-mail au bénéficiaire"} · ${fmtDate(m.presence_verified_at)}`);
+      // v17 : méthode « gestionnaire » (secours si l'envoi d'e-mails est indisponible)
+      const PRES: Record<string, string> = { decharge: "Décharge (bénéficiaire sans e-mail)", gestionnaire: "Validée par le gestionnaire (appel téléphonique)" };
+      kv("Présence vérifiée", `${PRES[m.presence_method] ?? "Code envoyé par e-mail au bénéficiaire"} · ${fmtDate(m.presence_verified_at)}`);
     }
     y -= 6;
 
@@ -598,6 +612,15 @@ Deno.serve(async (req) => {
     });
 
     const bytes = await pdf.save();
+
+    // v17 : mode interne -> fichier temporaire pour freeze-mandate-pdf (qui le fusionne puis le supprime),
+    // sans toucher au rapport en service ni à la table documents
+    if (archiveMode) {
+      const tmp = `archives/tmp/${report.mandate_id}/rapport_${report_id}.pdf`;
+      const { error: eT } = await admin.storage.from("documents").upload(tmp, bytes, { contentType: "application/pdf", upsert: true });
+      if (eT) return json({ error: "Upload impossible : " + eT.message }, 500);
+      return json({ path: tmp, size: bytes.length });
+    }
 
     // ---- Stockage + traçabilité
     const path = `rapports/${report.mandate_id}/rapport_${report_id}.pdf`;
