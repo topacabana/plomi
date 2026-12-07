@@ -140,7 +140,7 @@ begin
     v_queued := v_queued + 1;
   end loop;
   insert into public.activity_logs (user_id, organization_id, entity_type, entity_id, action, new_values_json)
-  values (auth.uid(), public.current_user_organization_id(), 'mandate_import', p_import_id, 'completion_bulk_sent',
+  values (auth.uid(), public.current_user_organization_id(), 'broadcast', p_import_id, 'completion_bulk_sent',
           jsonb_build_object('queued', v_queued, 'no_email', v_no_mail, 'skipped', v_skipped));
   return jsonb_build_object('queued', v_queued, 'no_email', v_no_mail, 'skipped', v_skipped);
 end $$;
