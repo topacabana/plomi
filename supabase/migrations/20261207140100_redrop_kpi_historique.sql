@@ -35,3 +35,17 @@ begin
   perform public.redrop_launch(new.id);
   return null;
 end $$;
+
+-- 5. Garde : passage en « redrop » réservé aux mandats -R (créés par manager_redrop_mandate).
+do $do$
+declare d text;
+begin
+  d := replace(pg_get_functiondef('public.transition_mandate_status'::regproc),
+    $x$    if not (p_new_status = any(v_allowed)) then$x$,
+    $x$    if p_new_status = 'redrop' and not exists (select 1 from public.mandates
+         where id = p_mandate_id and parent_mandate_id is not null and coalesce(redrop_count, 0) > 0) then
+        raise exception 'Le redrop se fait depuis la fiche d''un mandat en attente de rapport (bouton « Redrop » : rapport refusé)';
+    end if;
+    if not (p_new_status = any(v_allowed)) then$x$);
+  execute d;
+end $do$;
