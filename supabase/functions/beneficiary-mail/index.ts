@@ -2,7 +2,8 @@
 // Envoie les e-mails au bénéficiaire mis en file par la base (table beneficiary_email_outbox) :
 //   welcome    : « Bienvenue chez PLOMI », à la diffusion du mandat
 //   assigned   : un expert a pris en charge le dossier (nom, société, créneau retenu)
-//   completion : lien « choisissez vos créneaux » (envoi groupé depuis un import)
+//   completion : lien « choisissez vos créneaux » (envoi groupé depuis un import, ou redrop sans créneaux)
+//   redrop     : un second passage d'expert est nécessaire (rapport refusé, nouveau mandat -R)
 //
 // Appelée chaque minute par pg_cron avec { token } (jeton du coffre Vault, vérifié en base),
 // seulement quand des e-mails attendent. Jusqu'à 100 e-mails par passage, 3 essais par e-mail.
@@ -24,7 +25,7 @@ const frame = (title: string, body: string) => `<!doctype html><html lang="fr"><
 </td></tr></table></body></html>`;
 
 type Item = {
-  id: string; kind: "welcome" | "assigned" | "completion"; token?: string;
+  id: string; kind: "welcome" | "assigned" | "completion" | "redrop"; token?: string; is_redrop?: boolean;
   email?: string; first_name?: string; last_name?: string; reference?: string; insurer_file_number?: string;
   organization?: string; insurer?: string; address?: string; slot_at?: string;
   expert_first_name?: string; expert_last_name?: string; expert_company?: string; still_assigned?: boolean;
@@ -57,6 +58,19 @@ function build(it: Item, origin: string | null): { subject: string; html: string
     };
   }
 
+  if (it.kind === "redrop") {
+    const p = [
+      "Après examen du rapport de la première intervention, un second passage d'expert est nécessaire pour votre dossier.",
+      "Nous revenons vers vous très rapidement : vous recevrez un e-mail dès qu'un expert aura pris en charge ce nouveau passage, avec la date et l'heure de son intervention.",
+      "Comme pour la première visite, gardez votre téléphone à portée de main : un code vous permettra de vérifier l'identité de l'expert.",
+    ];
+    return {
+      subject: `Votre ${ref} : un second passage d'expert est nécessaire`,
+      html: frame("Un second passage d'expert est nécessaire", `<p>${esc(hello)}</p>${p.map((x) => `<p>${esc(x)}</p>`).join("")}<p>Cordialement,<br>${esc(sign)}</p>`),
+      text: `${hello}\n\n${p.join("\n\n")}\n\nCordialement,\n${sign}`,
+    };
+  }
+
   if (it.kind === "assigned") {
     if (!it.still_assigned) return null;
     const who = [it.expert_first_name, it.expert_last_name].filter(Boolean).join(" ");
@@ -78,15 +92,21 @@ function build(it: Item, origin: string | null): { subject: string; html: string
   if (!it.token || !origin) return null;
   const link = `${origin}/completer-dossier?t=${encodeURIComponent(it.token)}`;
   const by = it.insurer ? `${it.organization} pour le compte de ${it.insurer}` : String(it.organization ?? "Votre assureur");
+  const intro = it.is_redrop
+    ? `Après examen du rapport de la première intervention, un second passage d'expert est nécessaire pour votre sinistre (${ref}) au ${it.address}.`
+    : `${by} a missionné un expert pour votre sinistre (${ref}) au ${it.address}.`;
+  const introHtml = it.is_redrop
+    ? `Après examen du rapport de la première intervention, un <b>second passage d'expert</b> est nécessaire pour votre sinistre (${esc(ref)}) au <b>${esc(it.address)}</b>.`
+    : `${esc(by)} a missionné un expert pour votre sinistre (${esc(ref)}) au <b>${esc(it.address)}</b>.`;
   return {
-    subject: `Votre ${ref} : choisissez vos disponibilités`,
+    subject: it.is_redrop ? `Votre ${ref} : second passage, choisissez vos disponibilités` : `Votre ${ref} : choisissez vos disponibilités`,
     html: frame("Choisissez vos disponibilités", `<p>${esc(hello)}</p>
-<p>${esc(by)} a missionné un expert pour votre sinistre (${esc(ref)}) au <b>${esc(it.address)}</b>.</p>
+<p>${introHtml}</p>
 <p>Pour organiser sa visite, merci d'indiquer <b>3 créneaux</b> qui vous conviennent et de compléter les informations manquantes. Si vous préférez, vous pouvez aussi demander à être rappelé.</p>
 <p style="text-align:center;margin:24px 0"><a href="${esc(link)}" style="background:#1e3a8a;color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:bold;display:inline-block">Compléter mon dossier</a></p>
 <p style="font-size:13px;color:#6b7280">Ce lien est personnel et valable 7 jours. Si le bouton ne fonctionne pas, copiez cette adresse dans votre navigateur :<br>${esc(link)}</p>
 <p>Cordialement,<br>${esc(sign)}</p>`),
-    text: `${hello}\n\n${by} a missionné un expert pour votre sinistre (${ref}) au ${it.address}.\n`
+    text: `${hello}\n\n${intro}\n`
       + `Merci d'indiquer 3 créneaux et de compléter les informations manquantes, ou de demander à être rappelé :\n${link}\n\n`
       + `Ce lien est personnel et valable 7 jours.\n\nCordialement,\n${sign}`,
   };
