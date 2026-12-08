@@ -17,7 +17,7 @@ select ok(not has_function_privilege('anon', 'public.save_mandate_form(uuid,json
   'un visiteur non connecté ne peut pas enregistrer de mandat');
 select ok(not has_function_privilege('anon', 'public.manual_assign_mandates(jsonb)', 'execute'),
   'un visiteur non connecté ne peut pas attribuer de mandat');
-select ok(not has_function_privilege('anon', 'public.manager_redrop_mandate(uuid,text)', 'execute'),
+select ok(not has_function_privilege('anon', 'public.manager_redrop_mandate(uuid,text,text,uuid[],uuid,jsonb,boolean)', 'execute'),
   'un visiteur non connecté ne peut pas redroper un mandat');
 select ok(not has_function_privilege('anon', 'public.expert_record_destructive_consent(uuid,text,text,text,text)', 'execute'),
   'un visiteur non connecté ne peut pas enregistrer un accord destructif');

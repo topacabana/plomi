@@ -25,6 +25,10 @@ select is((select count(*)::int from public.mandates), 0, 'après retrait : aucu
 
 select tests.as_user('b0000000-0000-4000-8000-000000000001');
 select public.transition_mandate_status('e0000000-0000-4000-8000-000000000004', 'closed', null, 'Doublon');
+-- purge limitée aux mandats clôturés depuis plus de 5 ans (04/12/2026) : on vieillit le mandat
+select tests.as_postgres();
+update public.mandates set closed_at = now() - interval '6 years' where id = 'e0000000-0000-4000-8000-000000000004';
+select tests.as_user('b0000000-0000-4000-8000-000000000001');
 create temp table p1 as select public.supervisor_archive_mandates(null, true) as r;
 select is((select r->>'deleted' from p1), '1', 'la purge supprime le mandat clôturé');
 select ok((select r ? 'files_queued' from p1), 'la purge indique les fichiers mis en file de suppression');
