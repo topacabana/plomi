@@ -24,7 +24,7 @@ endif
 if (Mode de diffusion ?) then (drop simple / liste)
   :Diffuser : visible sur la carte\ndes experts autorisés;
   if (Pris en charge à temps ?) then (non)
-    :Redrop (priorité critique)\nou attribution manuelle;
+    :Rediffuser ou attribuer\nmanuellement;
   else (oui)
   endif
 else (attribution manuelle)
@@ -36,7 +36,7 @@ endif
 if (Rapport exploitable ?) then (oui)
   :Clôturer le mandat;
 else (non)
-  :Redrop ou réattribution;
+  :Redrop : refuser le rapport,\nnouveau mandat -R (listes ou expert),\nexpert suspendu;
 endif
 stop
 @enduml

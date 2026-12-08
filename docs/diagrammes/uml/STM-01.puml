@@ -1,6 +1,6 @@
 @startuml
 !include _style.iuml
-title STM-01 — Cycle de vie d'un mandat (12 statuts ; « planning » réservé, non utilisé)
+title STM-01 — Cycle de vie d'un mandat (règles au 08/12/2026)
 hide empty description
 [*] --> draft : enregistrement
 [*] --> new : statut historique (traité comme un brouillon)
@@ -8,28 +8,26 @@ draft --> drop_pending : ajout à la liste de drop
 new --> drop_pending
 drop_pending --> dropped : drop simple / liste
 drop_pending --> assigned : attribution manuelle
-drop_pending --> redrop
+drop_pending --> redrop : mandat -R uniquement\n(redrop sur rapport refusé)
 dropped --> assigned : prise en charge
 redrop --> assigned : prise en charge
-dropped --> drop_pending : retrait
+dropped --> drop_pending : retrait du drop
 redrop --> drop_pending
-assigned --> in_progress : arrivée sur place
-assigned --> redrop : abandon de l'expert
-assigned --> drop_pending
+assigned --> drop_pending : retrait d'attribution (gestionnaire)\nou refus justifié de l'expert\n(avant le début du rapport)
+assigned --> in_progress : « Commencer le rapport »\n(engagement de l'expert)
+in_progress --> drop_pending : abandon / interruption\n(expert suspendu)
 in_progress --> waiting_report : envoi du rapport
-in_progress --> redrop : abandon
-waiting_report --> closed : validation
-waiting_report --> redrop
+waiting_report --> closed : rapport validé
+waiting_report --> closed : rapport refusé (redrop)\n→ nouveau mandat -R
 waiting_report --> assigned : réattribution
 state "suspended" as suspended
 drop_pending --> suspended
 dropped --> suspended
 redrop --> suspended
 assigned --> suspended
-in_progress --> suspended : quitter l'intervention
-suspended --> redrop : reprise
-suspended --> assigned
-suspended --> drop_pending
+in_progress --> suspended : mise en pause
+suspended --> assigned : reprise (rapport non commencé)
+suspended --> drop_pending : reprise (rapport non commencé)
 draft --> cancelled
 drop_pending --> cancelled
 dropped --> cancelled
@@ -42,8 +40,13 @@ note right of closed
   toute étape active peut aller à closed
   (flèches omises pour la lisibilité).
 end note
+note bottom of in_progress
+  Rapport commencé : la base refuse au gestionnaire
+  tout retrait, remise en drop ou réattribution
+  (seules la clôture et la pause restent possibles).
+end note
 note bottom of redrop
-  priorité passée à « critical »,
-  expert et créneau effacés
+  réservé aux mandats -R : priorité « critical »,
+  diffusés à des listes d'experts
 end note
 @enduml

@@ -31,7 +31,7 @@ rectangle "PLOMI" {
     usecase "Rédiger le rapport\n(RDF, RDFS, visio)" as UE4
     usecase "Envoyer le rapport\n(PDF généré)" as UE5
     usecase "Consulter archives\net profil" as UE6
-    usecase "Abandonner / quitter\nl'intervention" as UE7
+    usecase "Refuser (avant le début, justifié)\nou abandonner (suspension)" as UE7
   }
   usecase "Purger, archiver,\ncalculer les temps de trajet" as UC9
   usecase "Envoyer les e-mails\n(invitation, mot de passe,\ncode de présence)" as UC10

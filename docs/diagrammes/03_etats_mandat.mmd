@@ -1,19 +1,33 @@
 stateDiagram-v2
-  direction LR
-  [*] --> draft : création (save_mandate_form)
+  direction TB
+  [*] --> draft : création / import CSV
   draft --> drop_pending : ajout à la liste de drop
   drop_pending --> dropped : drop (carte / listes)
   drop_pending --> assigned : attribution manuelle
-  dropped --> assigned : prise en charge / attribution
-  redrop --> assigned
-  assigned --> in_progress : lancement par l'expert
-  assigned --> redrop : retrait de l'attribution
+  drop_pending --> redrop : mandat -R (rapport refusé)
+  dropped --> assigned : prise en charge (créneau choisi)
+  redrop --> assigned : prise en charge
+  assigned --> drop_pending : retrait (gestionnaire) ou refus justifié (expert)
+  assigned --> in_progress : « Commencer le rapport » (engagement)
+  in_progress --> drop_pending : abandon, expert suspendu
   in_progress --> waiting_report : rapport envoyé
-  in_progress --> suspended : abandon (motif)
-  suspended --> redrop
-  waiting_report --> closed : validation du rapport
-  waiting_report --> redrop : rapport refusé
+  waiting_report --> closed : rapport validé
+  waiting_report --> closed : rapport refusé, nouveau mandat -R
+  assigned --> suspended : mise en pause (gestionnaire)
+  suspended --> assigned : reprise
   closed --> [*]
-  draft --> cancelled
-  dropped --> cancelled
   cancelled --> [*]
+  note right of redrop
+    réservé aux mandats -R
+    priorité passée à « critique »
+  end note
+  note right of in_progress
+    rapport commencé : le gestionnaire
+    ne peut plus retirer l'attribution
+  end note
+  note left of cancelled
+    annulation : depuis draft, drop_pending,
+    dropped, redrop, assigned, suspended
+    clôture sans suite : depuis tout état
+    actif, motif obligatoire
+  end note

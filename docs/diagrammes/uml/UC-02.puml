@@ -13,7 +13,8 @@ rectangle "Gestion des mandats" {
   usecase "Drop liste\n(liste d'experts ciblée)" as DL
   usecase "Attribuer manuellement\n(par lot)" as F
   usecase "Présélectionner avec\nl'assistant PLO" as P
-  usecase "Redrop\n(priorité critique)" as RD
+  usecase "Redrop sur rapport refusé\n(nouveau mandat -R)" as RD
+  usecase "Retirer l'attribution\n(avant le début du rapport)" as RA
   usecase "Suspendre / reprendre" as SU
   usecase "Annuler ou clôturer\nsans suite" as AN
   usecase "Verrouiller la fiche\n(édition concurrente)" as L
@@ -30,6 +31,7 @@ G --> D
 G --> DL
 G --> F
 G --> RD
+G --> RA
 G --> SU
 G --> AN
 G --> MO
