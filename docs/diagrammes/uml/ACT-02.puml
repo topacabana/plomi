@@ -19,7 +19,9 @@ else (non)
     :Prendre en charge;
   end fork
 endif
-:Arriver sur place,\n« Commencer le rapport »;
+:« Commencer le rapport », puis confirmer\nl'engagement (coordonnées et itinéraire affichés);
+:Se rendre sur place;
+:Vérification de présence (code ou décharge),\n« Commencer l'expertise »;
 if (Type de mandat ?) then (RDFS)
   :Recueillir l'accord du bénéficiaire\n(investigation destructive);
 else (RDF ou visio)

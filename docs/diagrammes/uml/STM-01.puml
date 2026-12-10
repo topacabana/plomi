@@ -1,6 +1,6 @@
 @startuml
 !include _style.iuml
-title STM-01 — Cycle de vie d'un mandat (règles au 08/12/2026)
+title STM-01 — Cycle de vie d'un mandat (règles au 10/12/2026)
 hide empty description
 [*] --> draft : enregistrement
 [*] --> new : statut historique (traité comme un brouillon)
@@ -13,8 +13,8 @@ dropped --> assigned : prise en charge
 redrop --> assigned : prise en charge
 dropped --> drop_pending : retrait du drop
 redrop --> drop_pending
-assigned --> drop_pending : retrait d'attribution (gestionnaire)\nou refus justifié de l'expert\n(avant le début du rapport)
-assigned --> in_progress : « Commencer le rapport »\n(engagement de l'expert)
+assigned --> drop_pending : avant l'engagement : retrait (gestionnaire)\nou refus justifié (expert) ;\naprès : abandon (expert suspendu)
+assigned --> in_progress : « Commencer l'expertise »\n(sur place, présence vérifiée)
 in_progress --> drop_pending : abandon / interruption\n(expert suspendu)
 in_progress --> waiting_report : envoi du rapport
 waiting_report --> closed : rapport validé
@@ -40,10 +40,17 @@ note right of closed
   toute étape active peut aller à closed
   (flèches omises pour la lisibilité).
 end note
+note left of assigned
+  Engagement : clic « Commencer le rapport »
+  (accueil, coordonnées et itinéraire affichés)
+  → engaged_at. Une fois engagé, la base refuse
+  au gestionnaire tout retrait ou réattribution ;
+  un abandon suspend l'expert.
+end note
 note bottom of in_progress
-  Rapport commencé : la base refuse au gestionnaire
-  tout retrait, remise en drop ou réattribution
-  (seules la clôture et la pause restent possibles).
+  Expert suspendu : ses mandats non engagés
+  reviennent en drop_pending ; ses mandats
+  engagés restent bloqués jusqu'à la levée.
 end note
 note bottom of redrop
   réservé aux mandats -R : priorité « critical »,

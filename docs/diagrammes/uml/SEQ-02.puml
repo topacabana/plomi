@@ -21,7 +21,10 @@ else succès
   DB --> W : ok
   W --> E : « Mandats à traiter en priorité »
 end
-E -> W : « Commencer le rapport » (sur place)
+E -> W : « Commencer le rapport », puis « Je m'engage »
+W -> API : POST /rpc/expert_launch_data
+API -> DB : engaged_at (engagement), coordonnées du bénéficiaire
+E -> W : sur place : code de présence, « Commencer l'expertise »
 W -> API : POST /rpc/expert_start_mandate
 API -> DB : assigned → in_progress, heure d'arrivée
 E -> W : pièces, constats, photos,\nétapes non pertinentes, synthèse

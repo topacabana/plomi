@@ -7,8 +7,8 @@ stateDiagram-v2
   drop_pending --> redrop : mandat -R (rapport refusé)
   dropped --> assigned : prise en charge (créneau choisi)
   redrop --> assigned : prise en charge
-  assigned --> drop_pending : retrait (gestionnaire) ou refus justifié (expert)
-  assigned --> in_progress : « Commencer le rapport » (engagement)
+  assigned --> drop_pending : retrait ou refus justifié (avant l'engagement), abandon après (expert suspendu)
+  assigned --> in_progress : « Commencer l'expertise » (sur place)
   in_progress --> drop_pending : abandon, expert suspendu
   in_progress --> waiting_report : rapport envoyé
   waiting_report --> closed : rapport validé
@@ -21,9 +21,10 @@ stateDiagram-v2
     réservé aux mandats -R
     priorité passée à « critique »
   end note
-  note right of in_progress
-    rapport commencé : le gestionnaire
-    ne peut plus retirer l'attribution
+  note right of assigned
+    engagement au clic « Commencer le rapport »
+    (accueil) : retrait et réattribution
+    refusés, abandon = suspension
   end note
   note left of cancelled
     annulation : depuis draft, drop_pending,
