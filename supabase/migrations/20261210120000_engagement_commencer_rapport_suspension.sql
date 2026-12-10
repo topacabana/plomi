@@ -12,6 +12,14 @@ alter table public.mandates add column if not exists engaged_at timestamptz;
 comment on column public.mandates.engaged_at is
   'Engagement de l''expert : clic « Commencer le rapport » (accueil). Verrouille l''attribution ; abandon ensuite = suspension.';
 
+-- Nouveau type d'événement pour les indicateurs de l'expert
+alter table public.expert_performance_logs drop constraint expert_performance_logs_event_type_check;
+alter table public.expert_performance_logs add constraint expert_performance_logs_event_type_check
+  check (event_type = any (array['mandate_assigned','mandate_accepted','mandate_refused','mandate_expired','mandate_completed',
+    'redrop_caused','intervention_started','intervention_completed','report_submitted','report_validated','report_rejected',
+    'arrived_on_site','expert_suspended','expert_reinstated','presence_code_sent','presence_verified','presence_locked',
+    'mandate_engaged']));
+
 -- Mandats déjà démarrés : engagés à la date de démarrage
 update public.mandates set engaged_at = started_at where engaged_at is null and started_at is not null;
 
