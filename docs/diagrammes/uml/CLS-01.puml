@@ -23,7 +23,8 @@ class Expert {
   latitude, longitude : décimal
   --
   + prendreEnCharge(mandat, creneau)
-  + commencer(mandat)
+  + sEngager(mandat) // « Commencer le rapport »
+  + commencerExpertise(mandat)
   + envoyerRapport(mandat, pieces, synthese)
   + abandonner(mandat, motif)
 }
