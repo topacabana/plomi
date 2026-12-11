@@ -5,6 +5,8 @@ create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions, tests;
 select plan(13);
 select tests.seed();
+-- L'import CSV est réservé au superviseur depuis le 11/12/2026
+update public.user_profiles set is_supervisor = true where id = 'b0000000-0000-4000-8000-000000000001';
 select tests.as_user('b0000000-0000-4000-8000-000000000001');
 
 create temp table st as select public.csv_import_build(public.csv_import_analyze('t.csv', 'data:text/csv;base64,Tm9tO1Byw6lub207VHlwZTtBZHJlc3NlO0Nyw6luZWF1IDE7UHJpb3JpdMOpO1RlbDtQacOoY2VzO1ZpbGxlCk1hcnRpbjtMw6lhO1JERjsiMSBydWUgQTsgYsOidCBCIjsxMi8xMS8yMDI2IDE0aDMwO2hhdXRlOzYxMjM0NTY3ODtjdWlzaW5lfHNhbG9uO0NvaWduacOocmVzCkR1cmFuZDtQYXVsO3h5ejsyIHJ1ZSBCOztib2Y7OztQYXJpcwo=', '')) s;
