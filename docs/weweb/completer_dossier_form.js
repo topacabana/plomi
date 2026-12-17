@@ -27,10 +27,16 @@ if (!document.getElementById('plomi-cpl-style')) {
 #plomi-completion input,#plomi-completion select,#plomi-completion textarea{width:100%;box-sizing:border-box;border:1px solid #d1d5db;border-radius:10px;padding:10px 12px;font:inherit;background:#fff;color:#111827}
 #plomi-completion textarea{min-height:80px;resize:vertical}
 #plomi-completion input:focus,#plomi-completion select:focus,#plomi-completion textarea:focus{outline:2px solid #93c5fd;border-color:#1e3a8a}
-#plomi-completion .tabs{display:flex;gap:8px;margin-bottom:14px}
-#plomi-completion .tab{flex:1;border:1px solid #1e3a8a;background:#fff;color:#1e3a8a;border-radius:999px;padding:10px 8px;font:600 14px system-ui,sans-serif;cursor:pointer}
+#plomi-completion .tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+#plomi-completion .tab{flex:1 1 210px;display:flex;align-items:center;justify-content:center;gap:6px;text-align:center;white-space:nowrap;line-height:1.2;border:1px solid #1e3a8a;background:#fff;color:#1e3a8a;border-radius:999px;padding:10px 14px;font:600 14px system-ui,sans-serif;cursor:pointer;transition:transform .18s ease}
+#plomi-completion .tab:hover,#plomi-completion .btn:hover{transform:scale(1.03)}
+#plomi-completion .logos{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid #eef2f7}
+#plomi-completion .logos .side{display:flex;align-items:center;gap:12px}
+#plomi-completion .logos img{display:block;height:44px;max-width:140px;object-fit:contain}
+#plomi-completion .logos .plomi{height:48px}
+#plomi-completion .logos .txt{font-size:15px;font-weight:700;letter-spacing:.5px;color:#1e3a8a}
 #plomi-completion .tab.on{background:#1e3a8a;color:#fff}
-#plomi-completion .btn{width:100%;border:0;background:#1e3a8a;color:#fff;border-radius:999px;padding:13px;font:700 15px system-ui,sans-serif;cursor:pointer;margin-top:16px}
+#plomi-completion .btn{width:100%;border:0;background:#1e3a8a;color:#fff;border-radius:999px;padding:13px;font:700 15px system-ui,sans-serif;text-align:center;cursor:pointer;margin-top:16px;transition:transform .18s ease}
 #plomi-completion .btn[disabled]{opacity:.6;cursor:wait}
 #plomi-completion .err{background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;border-radius:10px;padding:10px 12px;margin-top:12px;font-size:14px}
 #plomi-completion .ok{text-align:center}
@@ -47,13 +53,24 @@ const call = async (body) => {
     return await r.json();
   } catch (e) { return { ok: false, error: 'Connexion impossible. Vérifiez votre réseau et réessayez.' }; }
 };
+// Logos : PLOMI (fichier de l'appli WeWeb), structure de gestion et assureur (buckets publics, renvoyés par completion_get).
+// Une image introuvable est retirée ; si le logo PLOMI ne charge pas, le mot PLOMI s'affiche à sa place.
+const PLOMI_LOGO = 'designs/2dabcb37-5dc4-4722-85c8-71a16116e356/sections/Plaquette_de_communication_PLOMI-removebg-preview_edited__2_.jpg?_wwcv=1794004456805';
+const safeUrl = (u) => (/^https:\/\/[^\s"'<>]+$/.test(String(u || '')) ? String(u) : '');
+const logos = (d) => {
+  const side = [[safeUrl(d && d.organization_logo), d && d.organization], [safeUrl(d && d.insurer_logo), d && d.insurer]]
+    .filter(([u]) => u).map(([u, alt]) => `<img src="${esc(u)}" alt="${esc(alt || '')}" onerror="this.remove()">`).join('');
+  return `<div class="logos"><img class="plomi" src="${PLOMI_LOGO}" alt="PLOMI" onerror="if(!this.dataset.cdn){this.dataset.cdn=1;this.src='https://cdn.weweb.io/'+this.getAttribute('src').replace(/^\\//,'');}else{this.outerHTML='<span class=&quot;txt&quot;>PLOMI</span>';}"><div class="side">${side}</div></div>`;
+};
 const message = (icon, title, text) => {
-  root.innerHTML = `<div class="card ok"><div class="brand">PLOMI</div><div class="big">${icon}</div><h1>${esc(title)}</h1><p>${esc(text)}</p></div>`;
+  root.innerHTML = `<div class="card ok">${logos(d0)}<div class="big">${icon}</div><h1>${esc(title)}</h1><p>${esc(text)}</p></div>`;
 };
 
-root.innerHTML = '<div class="card"><div class="brand">PLOMI</div><p class="muted">Chargement de votre dossier…</p></div>';
+let d0 = null;
+root.innerHTML = `<div class="card">${logos(null)}<p class="muted">Chargement de votre dossier…</p></div>`;
 if (!token) { message('🔗', 'Lien incomplet', 'Ouvrez le lien reçu par e-mail en entier, ou demandez-en un nouveau à votre assureur.'); return false; }
 const d = await call({ action: 'get' });
+d0 = d && d.ok ? d : null;
 if (!d || !d.ok) { message(d && d.done ? '✅' : '⚠️', d && d.done ? 'Déjà envoyé' : 'Lien indisponible', (d && d.error) || 'Lien invalide'); return false; }
 
 const LABELS = {
@@ -79,7 +96,7 @@ const missing = Array.isArray(d.missing) ? d.missing : [];
 
 root.innerHTML = `
 <div class="card">
-  <div class="brand">PLOMI</div>
+  ${logos(d)}
   <h1>Bonjour ${esc(d.first_name)}, organisons la visite de l'expert</h1>
   <p>${esc(d.insurer ? d.organization + ' pour le compte de ' + d.insurer : d.organization)} a missionné un expert pour votre sinistre.</p>
   <div class="info">
@@ -154,3 +171,4 @@ $('send').addEventListener('click', async () => {
   showErr((r && r.error) || 'Envoi impossible, réessayez.');
 });
 return true;
+
