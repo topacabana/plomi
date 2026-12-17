@@ -47,7 +47,7 @@ select is((select count(*)::int from public.activity_logs where action = 'profil
 
 -- ---------- Effacement d'un bénéficiaire ----------
 select tests.as_user('b0000000-0000-4000-8000-000000000001');
-select like(public.rgpd_beneficiary_erase('d0000000-0000-4000-8000-000000000001')->>'error', 'Un mandat est encore en cours%',
+select alike(public.rgpd_beneficiary_erase('d0000000-0000-4000-8000-000000000001')->>'error', 'Un mandat est encore en cours%',
   'effacement : refusé tant qu''un mandat est en cours');
 select tests.as_postgres();
 update public.mandates set status = 'cancelled' where beneficiary_id = 'd0000000-0000-4000-8000-000000000001';
