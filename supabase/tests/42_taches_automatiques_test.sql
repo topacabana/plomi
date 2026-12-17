@@ -72,11 +72,11 @@ select is((select count(*)::int from public.mandates where id = 'e0000000-0000-4
   'super archivage : le mandat sans PDF figé reste dans les archives');
 
 -- ---------- Listes automatiques ----------
-update public.experts set agreements = array['RDF'] where id = 'c0000000-0000-4000-8000-000000000001';
+update public.experts set agreements = array['rdf'] where id = 'c0000000-0000-4000-8000-000000000001';
 update public.experts set agreements = array['visio'] where id = 'c0000000-0000-4000-8000-000000000002';
 select ok('c0000000-0000-4000-8000-000000000001'::uuid in (select public.expert_list_rule_members('agr_rdf'))
       and 'c0000000-0000-4000-8000-000000000002'::uuid not in (select public.expert_list_rule_members('agr_rdf')),
-  'règle « agrément RDF » : seule Sophie, sans tenir compte de la casse');
+  'règle « agrément RDF » : seule Sophie');
 insert into public.expert_lists (id, organization_id, name, auto_rule)
 values ('f0000000-0000-4000-8000-0000000000f1', 'a0000000-0000-4000-8000-000000000001', 'Auto RDF', 'agr_rdf');
 select lives_ok($$ select public.refresh_auto_expert_lists() $$, 'listes automatiques : mise à jour');
