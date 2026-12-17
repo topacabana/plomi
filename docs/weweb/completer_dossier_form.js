@@ -15,8 +15,8 @@ if (!document.getElementById('plomi-cpl-style')) {
   const st = document.createElement('style');
   st.id = 'plomi-cpl-style';
   st.textContent = `
-#plomi-completion{font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#1f2937}
-#plomi-completion .card{background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:22px 20px;margin-bottom:14px}
+#plomi-completion{display:block!important;width:100%;font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#1f2937;text-align:left}
+#plomi-completion .card{display:block;width:100%;box-sizing:border-box;background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:22px 20px;margin-bottom:14px}
 #plomi-completion .brand{font-size:13px;font-weight:700;letter-spacing:.5px;color:#1e3a8a}
 #plomi-completion h1{font-size:21px;color:#1e3a8a;margin:6px 0 10px}
 #plomi-completion h2{font-size:16px;color:#1e3a8a;margin:0 0 10px}
