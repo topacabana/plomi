@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions, tests;
-select plan(32);
+select plan(38);
 select tests.seed();
 
 -- ---------- Registre des demandes ----------
@@ -74,6 +74,15 @@ select throws_like($$ select public.mandate_freeze_pending('faux') $$, 'Jeton in
 select throws_like($$ select public.beneficiary_outbox_pending('faux') $$, 'Jeton invalide', 'e-mails bénéficiaire : jeton faux refusé');
 select throws_like($$ select public.storage_purge_pending('faux') $$, 'Jeton invalide', 'purge des fichiers : jeton faux refusé');
 select throws_like($$ select public.travel_pending('faux') $$, 'Jeton invalide', 'temps de trajet : jeton faux refusé');
+
+select throws_like($$ select public.travel_pending(null) $$, 'Jeton invalide', 'temps de trajet : jeton vide refusé, même sans secret dans le Vault');
+select throws_like($$ select public.storage_purge_pending(null) $$, 'Jeton invalide', 'purge des fichiers : jeton vide refusé');
+select throws_like($$ select public.geocode_pending(null, 1, null) $$, 'Jeton invalide', 'géocodage : jeton vide refusé');
+select ok(not public.cron_token_ok(''), 'cron_token_ok : jeton vide refusé');
+select ok(not has_function_privilege('authenticated', 'public.travel_pending(text,integer)', 'execute'),
+  'travel_pending (qui renvoie la clé Google) n''est pas appelable par un compte connecté');
+select ok(not has_function_privilege('authenticated', 'public.travel_save(text,uuid,uuid,integer,numeric,text)', 'execute'),
+  'travel_save n''est pas appelable par un compte connecté');
 
 select * from finish();
 rollback;
