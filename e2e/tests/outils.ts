@@ -23,13 +23,13 @@ export async function ouvrir(page: Page, url: string) {
   const u = new URL(url);
   if (!u.pathname.endsWith("/")) u.pathname += "/";
   for (let essai = 0; essai < 3; essai++) {
-    if (essai === 0) await page.goto(u.toString(), { waitUntil: "networkidle", timeout: 45_000 });
-    else await page.reload({ waitUntil: "networkidle", timeout: 45_000 });
+    const rep = essai === 0 ? await page.goto(u.toString(), { waitUntil: "networkidle", timeout: 45_000 })
+                            : await page.reload({ waitUntil: "networkidle", timeout: 45_000 });
     await page.waitForTimeout(1500);
     const vide = (await page.title()) === "" && (await page.locator("body").innerText()).trim() === "";
     if (!vide) return;
     pagesBlanches.push(u.pathname);
-    console.log(`page blanche au chargement (essai ${essai + 1}) : ${u.pathname}`);
+    console.log(`page blanche au chargement (essai ${essai + 1}) : ${u.pathname} (réponse ${rep?.status()}, ${(await rep?.text().catch(() => ""))?.length ?? 0} octets)`);
   }
 }
 

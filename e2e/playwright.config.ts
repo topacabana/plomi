@@ -6,7 +6,7 @@ export default defineConfig({
   timeout: 60_000,
   expect: { timeout: 15_000 },
   retries: 1,
-  workers: 2,
+  workers: 1,
   reporter: [["list"], ["html", { open: "never", outputFolder: "rapport" }]],
   use: {
     locale: "fr-FR",
