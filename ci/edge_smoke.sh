@@ -14,7 +14,13 @@ verifie() {  # libellé, code attendu, curl args...
   if [[ "$code" == "$attendu" ]]; then echo "ok   $code  $lib"; else echo "ÉCHEC $code (attendu $attendu)  $lib : $(head -c 200 /tmp/rep.txt)"; echec=$((echec+1)); fi
 }
 # Attendre que les fonctions répondent
-for i in $(seq 1 60); do curl -s -o /dev/null --max-time 5 "$B/l?c=x" && break; sleep 2; done
+pret=0
+for i in $(seq 1 120); do
+  c=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "$B/l?c=x")
+  if [[ "$c" != "000" && "$c" != "502" && "$c" != "503" ]]; then pret=1; break; fi
+  sleep 3
+done
+[[ $pret == 1 ]] || { echo "ÉCHEC : les fonctions ne répondent pas (dernier code $c)"; exit 1; }
 
 for f in expert-account expert-archive-pdf expert-fiche-pdf generate-history-pdf generate-mandates-pdf generate-report-pdf \
          import-report-pdf insurer-logo-upload invite-expert kpi-report-pdf manage-manager manager-sheet-pdf \
@@ -36,6 +42,7 @@ JETON="ci-$(openssl rand -hex 12)"
 psql "$DB" -qAt -c "select vault.create_secret('$JETON', 'travel_cron_token');" >/dev/null
 verifie "purge-storage bon jeton (file vide)" 200 -X POST "$B/purge-storage" -H 'Content-Type: application/json' -d "{\"token\":\"$JETON\"}"
 verifie "beneficiary-mail bon jeton (clé Brevo absente en CI)" 503 -X POST "$B/beneficiary-mail" -H 'Content-Type: application/json' -d "{\"token\":\"$JETON\"}"
+grep -q 'BREVO_API_KEY' /tmp/rep.txt || { echo "ÉCHEC beneficiary-mail : le jeton n'a pas été accepté ($(head -c 200 /tmp/rep.txt))"; echec=$((echec+1)); }
 
 verifie "l : code mal formé" 400 "$B/l?c=abc"
 verifie "l : code inconnu" 404 "$B/l?c=ABCDEFGHIJ"
