@@ -66,3 +66,28 @@ verify_jwt = false
 
 [functions.mandate-completion]
 verify_jwt = false   # page client sans compte ; jeton haché vérifié en base, JWT gestionnaire vérifié pour "request"
+
+# Alignement sur la production (18/12/2026) : chaque fonction déployée est déclarée explicitement.
+[functions.beneficiary-mail]
+verify_jwt = false   # appelée par pg_cron, jeton vérifié en base (Vault)
+
+[functions.freeze-mandate-pdf]
+verify_jwt = false   # appelée par pg_cron, jeton vérifié en base (Vault)
+
+[functions.purge-storage]
+verify_jwt = false   # appelée par pg_cron, jeton vérifié en base (Vault)
+
+[functions.import-report-pdf]
+verify_jwt = true
+
+[functions.insurer-logo-upload]
+verify_jwt = true
+
+[functions.manage-manager]
+verify_jwt = true
+
+[functions.manager-sheet-pdf]
+verify_jwt = true
+
+[functions.mandates-export-xlsx]
+verify_jwt = true
