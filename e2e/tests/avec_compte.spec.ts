@@ -16,7 +16,7 @@ test.describe("App gestionnaire, compte de test", () => {
     await connecter(page, GESTIONNAIRE, "login", G_MAIL, G_MDP);
     for (const p of ["tableau-de-bord", "home", "liste-de-drop", "experts", "archives", "assureurs", "attribution-manuelle",
                      "recrutement-experts", "demandes-rgpd", "kpis", "mandates_creation"]) {
-      await test.step(p, async () => {
+      await test.step(p || "accueil", async () => {
         await ouvrir(page, `${GESTIONNAIRE}/${p}`);
         await expect(page).not.toHaveURL(/\/login\/?/);
         expect((await page.locator("body").innerText()).trim().length, `${p} : page vide`).toBeGreaterThan(30);
@@ -37,8 +37,8 @@ test.describe("App expert, compte de test", () => {
       + `espaces autour de l'adresse : ${X_MAIL !== X_MAIL.trim()} ; espaces ou retour à la ligne autour du mot de passe : ${X_MDP !== X_MDP.trim()}`);
     const s = surveiller(page);
     await connecter(page, EXPERT, "log-in", X_MAIL.trim(), X_MDP);
-    for (const p of ["home", "profil", "archives", "cgu"]) {
-      await test.step(p, async () => {
+    for (const p of ["", "profil", "archives", "cgu"]) {  // accueil à la racine : /home/ n'existe pas dans l'app expert
+      await test.step(p || "accueil", async () => {
         await ouvrir(page, `${EXPERT}/${p}`);
         await expect(page).not.toHaveURL(/\/log-in\/?/);
         expect((await page.locator("body").innerText()).trim().length, `${p} : page vide`).toBeGreaterThan(30);
