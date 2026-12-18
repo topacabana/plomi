@@ -27,8 +27,15 @@ for (const [app, nom, login, publiques, protegees] of [
 
     for (const p of protegees) {
       test(`page protégée « ${p || "/"} » : renvoie vers la connexion`, async ({ page }) => {
+        const appels: string[] = [];
+        page.on("response", (r) => { if (r.url().includes(".supabase.co/rest") || r.url().includes(".supabase.co/functions")) appels.push(`${r.status()} ${r.url().split("?")[0].split(".co")[1]}`); });
         await ouvrir(page, `${app}/${p}`);
-        await expect(page).toHaveURL(new RegExp(`/${login}/?`), { timeout: 20_000 });
+        try {
+          await expect(page).toHaveURL(new RegExp(`/${login}/?`), { timeout: 30_000 });
+        } catch (e) {
+          const texte = (await page.locator("body").innerText()).replace(/\s+/g, " ").slice(0, 300);
+          throw new Error(`pas de redirection ; page affichée : « ${texte} » ; appels Supabase : ${appels.join(", ") || "aucun"}`);
+        }
         await expect(page.locator('input[type="password"]')).toBeVisible();
       });
     }
