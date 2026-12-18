@@ -1,0 +1,83 @@
+# PLOMI — Test de charge T08 (lancement manuel uniquement).
+# Cible : le projet Supabase de test « plomi-charge », jamais la production.
+# 1. reconstruit la base de test depuis le dépôt (même procédure que la CI) ;
+# 2. crée 500 experts et 310 mandats fictifs (mot de passe tiré au hasard à chaque lancement) ;
+# 3. simule 500 experts simultanés avec k6, dont une course aux mêmes mandats ;
+# 4. contrôle en base qu'aucun mandat n'a été attribué deux fois.
+name: Test de charge
+
+on:
+  workflow_dispatch:
+    inputs:
+      reconstruire:
+        description: "Reconstruire la base de test (oui au premier lancement)"
+        type: boolean
+        default: true
+      utilisateurs:
+        description: "Nombre d'experts simultanés"
+        default: "500"
+
+env:
+  SUPABASE_URL: https://pbzupjvibekplfjoghfl.supabase.co
+  # Clé publique (anon) du projet de test : elle n'ouvre rien d'autre que ce que la RLS autorise.
+  ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBienVwanZpYmVrcGxmam9naGZsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc1MzQ5MjgsImV4cCI6MjExMzExMDkyOH0.UhsMJkBNVxuJXBkpR1UFQzjlkimy-TVD2LZC0z6PQlE
+  NB: ${{ inputs.utilisateurs }}
+
+jobs:
+  charge:
+    name: 500 experts simultanés
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Vérifier la cible (jamais la production)
+        env:
+          DB: ${{ secrets.CHARGE_DB_URL }}
+        run: |
+          test -n "$DB" || { echo "Secret CHARGE_DB_URL absent"; exit 1; }
+          case "$DB" in *pbzupjvibekplfjoghfl*) echo "Cible : projet de test plomi-charge" ;; *) echo "Le secret ne pointe pas vers plomi-charge : arrêt"; exit 1 ;; esac
+
+      - name: Installer le client PostgreSQL 17
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSo /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-17
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+
+      - name: Reconstruire la base de test depuis le dépôt
+        if: ${{ inputs.reconstruire }}
+        env:
+          DB: ${{ secrets.CHARGE_DB_URL }}
+        run: bash ci/build_db.sh "$DB"
+
+      - name: Créer le jeu de données de charge
+        env:
+          DB: ${{ secrets.CHARGE_DB_URL }}
+        run: |
+          PWD_TEST="$(openssl rand -hex 16)"
+          echo "::add-mask::$PWD_TEST"
+          echo "PWD_TEST=$PWD_TEST" >> "$GITHUB_ENV"
+          psql "$DB" -v ON_ERROR_STOP=1 -q -X -v nb="$NB" -v pwd="$PWD_TEST" -f ci/charge/seed.sql
+
+      - name: Installer k6
+        uses: grafana/setup-k6-action@v1
+
+      - name: Lancer le test de charge (k6)
+        run: k6 run ci/charge/plomi_charge.js
+
+      - name: Contrôle de cohérence en base
+        if: always()
+        env:
+          DB: ${{ secrets.CHARGE_DB_URL }}
+        run: psql "$DB" -X -f ci/charge/verif.sql
+
+      - name: Conserver le résultat
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultat-charge
+          path: resultat_charge.json
+          if-no-files-found: ignore
