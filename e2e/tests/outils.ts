@@ -16,13 +16,14 @@ export function surveiller(page: Page) {
 }
 
 /** Ouvre une page et attend que l'application ait fini de se charger. */
-// L'hébergement WeWeb renvoie parfois une page blanche au premier chargement (application non démarrée,
-// aucun appel à la base). On recharge alors, au plus deux fois, et on le compte pour le rapport.
+// Page blanche = l'hébergement WeWeb a répondu 429 (trop de requêtes : limite de débit par adresse IP).
+// On attend alors de plus en plus longtemps avant de recharger (au plus 3 fois), et on le compte pour le rapport.
 export const pagesBlanches: string[] = [];
 export async function ouvrir(page: Page, url: string) {
   const u = new URL(url);
   if (!u.pathname.endsWith("/")) u.pathname += "/";
-  for (let essai = 0; essai < 3; essai++) {
+  for (let essai = 0; essai < 4; essai++) {
+    if (essai > 0) await page.waitForTimeout(15_000 * essai);
     const rep = essai === 0 ? await page.goto(u.toString(), { waitUntil: "networkidle", timeout: 45_000 })
                             : await page.reload({ waitUntil: "networkidle", timeout: 45_000 });
     await page.waitForTimeout(1500);

@@ -3,7 +3,7 @@ import { defineConfig } from "@playwright/test";
 // Lecture seule : aucun test ne crée, modifie ni supprime de donnée.
 export default defineConfig({
   testDir: "./tests",
-  timeout: 60_000,
+  timeout: 120_000,
   expect: { timeout: 15_000 },
   retries: 1,
   workers: 1,
