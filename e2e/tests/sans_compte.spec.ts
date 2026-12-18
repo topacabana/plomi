@@ -2,15 +2,16 @@
 import { test, expect } from "@playwright/test";
 import { GESTIONNAIRE, EXPERT, surveiller, ouvrir } from "./outils";
 
-const PAGES_GESTIONNAIRE = ["tableau-de-bord", "home", "liste-de-drop", "mandates_creation", "experts", "archives", "kpis",
+const PAGES_GESTIONNAIRE = ["", "tableau-de-bord", "home", "liste-de-drop", "mandates_creation", "experts", "archives", "kpis",
   "assureurs", "attribution-manuelle", "creation-liste-experts", "recrutement-experts", "fiche-recrutement-expert",
   "import-csv", "demandes-rgpd", "details-de-mandats/1", "fiche-expert/1", "creation-expert", "details-assureur", "details-gestionnaire"];
-const PAGES_EXPERT = ["home", "profil", "modification-profil", "archives", "details-d-archive-de-mandat", "lancement-mandat",
+const PAGES_EXPERT = ["", "profil", "modification-profil", "archives", "details-d-archive-de-mandat", "lancement-mandat",
   "rdf-1", "rdfs-formulaire", "synthese-rapport", "apercu-rapport", "capture-media", "editeur-media"];
 
 for (const [app, nom, login, publiques, protegees] of [
   [GESTIONNAIRE, "gestionnaire", "login", ["login", "mot-de-passe-oublie", "confidentialite"], PAGES_GESTIONNAIRE],
-  [EXPERT, "expert", "log-in", ["log-in", "mot-de-passe-oublie", "confidentialite", "cgu"], PAGES_EXPERT],
+  // (la page CGU de l'app expert se lit une fois connecté : testée dans avec_compte.spec.ts)
+  [EXPERT, "expert", "log-in", ["log-in", "mot-de-passe-oublie", "confidentialite"], PAGES_EXPERT],
 ] as const) {
   test.describe(`App ${nom}, sans compte`, () => {
     for (const p of publiques) {
@@ -25,12 +26,18 @@ for (const [app, nom, login, publiques, protegees] of [
     }
 
     for (const p of protegees) {
-      test(`page protégée « ${p} » : renvoie vers la connexion`, async ({ page }) => {
+      test(`page protégée « ${p || "/"} » : renvoie vers la connexion`, async ({ page }) => {
         await ouvrir(page, `${app}/${p}`);
         await expect(page).toHaveURL(new RegExp(`/${login}/?`), { timeout: 20_000 });
         await expect(page.locator('input[type="password"]')).toBeVisible();
       });
     }
+
+    test("adresse inconnue : une page « introuvable » s'affiche (pas d'écran blanc)", async ({ page }) => {
+      if (nom === "expert") test.fail(true, "Échec connu (18/12/2026) : l'app expert n'a pas de page 404 ; /home/ ou toute adresse inconnue donne un écran blanc. À retirer quand la page existera.");
+      await ouvrir(page, `${app}/adresse-inexistante-${Date.now()}`);
+      expect((await page.locator("body").innerText()).trim().length).toBeGreaterThan(10);
+    });
 
     test("mauvais mot de passe : la connexion est refusée", async ({ page }) => {
       const refus: number[] = [];
