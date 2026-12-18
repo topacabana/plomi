@@ -1,0 +1,7 @@
+{
+  "name": "plomi-e2e",
+  "private": true,
+  "description": "Tests de bout en bout des applications WeWeb publiées (Playwright)",
+  "scripts": { "test": "playwright test" },
+  "devDependencies": { "@playwright/test": "1.57.0" }
+}

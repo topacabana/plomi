@@ -1,0 +1,27 @@
+name: Tests de bout en bout (apps WeWeb)
+
+on:
+  workflow_dispatch:
+    inputs:
+      explorer:
+        description: "Explorer des pages (adresses séparées par des espaces) au lieu de lancer les tests"
+        required: false
+        default: ""
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: e2e
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Installer Playwright et Chromium
+        run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
+      - name: Exploration
+        if: ${{ inputs.explorer != '' }}
+        run: node explore.mjs ${{ inputs.explorer }}
