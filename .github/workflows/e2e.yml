@@ -7,6 +7,10 @@ on:
         description: "Explorer des pages (adresses séparées par des espaces) au lieu de lancer les tests"
         required: false
         default: ""
+      filtre:
+        description: "Ne lancer que les tests dont le titre contient ce texte (vide = tous)"
+        required: false
+        default: ""
 
 jobs:
   e2e:
@@ -32,7 +36,7 @@ jobs:
           E2E_GESTIONNAIRE_MDP: ${{ secrets.E2E_GESTIONNAIRE_MDP }}
           E2E_EXPERT_EMAIL: ${{ secrets.E2E_EXPERT_EMAIL }}
           E2E_EXPERT_MDP: ${{ secrets.E2E_EXPERT_MDP }}
-        run: npx playwright test
+        run: npx playwright test ${{ inputs.filtre != '' && format('-g "{0}"', inputs.filtre) || '' }}
       - name: Rapport Playwright (captures et traces des échecs)
         if: ${{ always() && inputs.explorer == '' }}
         uses: actions/upload-artifact@v4

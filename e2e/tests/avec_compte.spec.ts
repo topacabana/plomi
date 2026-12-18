@@ -32,8 +32,11 @@ test.describe("App expert, compte de test", () => {
 
   test("connexion puis parcours des pages", async ({ page }) => {
     test.setTimeout(180_000);
+    // Contrôle des secrets sans rien révéler : adresse attendue, espaces ou retours à la ligne parasites.
+    console.log(`secret adresse expert = alias attendu : ${X_MAIL === "cadelisthomas8+l_expert_de_test@gmail.com"} ; `
+      + `espaces autour de l'adresse : ${X_MAIL !== X_MAIL.trim()} ; espaces ou retour à la ligne autour du mot de passe : ${X_MDP !== X_MDP.trim()}`);
     const s = surveiller(page);
-    await connecter(page, EXPERT, "log-in", X_MAIL, X_MDP);
+    await connecter(page, EXPERT, "log-in", X_MAIL.trim(), X_MDP);
     for (const p of ["home", "profil", "archives", "cgu"]) {
       await test.step(p, async () => {
         await ouvrir(page, `${EXPERT}/${p}`);
