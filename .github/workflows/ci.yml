@@ -46,9 +46,8 @@ jobs:
       - name: Tests unitaires des Edge Functions (Deno)
         run: deno test supabase/functions/
 
-      - name: Analyse statique des fonctions (lint)
-        continue-on-error: true
-        run: supabase db lint --schema public --level error
+      - name: Analyse statique des fonctions (lint, bloquante)
+        run: set -o pipefail; supabase db lint --schema public --level warning | python3 ci/lint_check.py
 
       - name: Arrêter Supabase
         if: always()
