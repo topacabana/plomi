@@ -32,13 +32,8 @@ jobs:
           supabase start -x studio,imgproxy,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta
           mv /tmp/migrations/*.sql supabase/migrations/
 
-      - name: Reconstruire la base depuis le dépôt
+      - name: Reconstruire la base depuis le dépôt (et la comparer à la production)
         run: bash ci/build_db.sh "postgresql://postgres:postgres@127.0.0.1:54322/postgres"
-
-      - name: Comparaison dépôt / production (empreinte du schéma)
-        run: |
-          set -o pipefail
-          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -qAtF $'\t' -f ci/empreinte.sql | python3 ci/empreinte_compare.py
 
       - name: Tests unitaires et de sécurité (pgTAP)
         run: supabase test db

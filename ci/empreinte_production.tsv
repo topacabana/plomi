@@ -1,5 +1,7 @@
 # Empreinte du schéma de production (ybbzfedbdjgcahqajltm), relevée le 18/12/2026 avec ci/empreinte.sql.
-# À relever de nouveau après chaque migration appliquée en production (étape 5 de la règle « la CI avant la production »).
+# À relever de nouveau après chaque migration appliquée en production (étape 5 de la règle « la CI avant la production »),
+# en mettant à jour la ligne suivante : dernière migration du dépôt déjà appliquée en production.
+# version-production: 20261218140000
 contrainte	activity_logs / activity_logs_organization_id_fkey	c2b842745394dafda567abb6d80d2531
 contrainte	activity_logs / activity_logs_pkey	4c6419b3704337bbfe50f018842a9ad3
 contrainte	activity_logs / activity_logs_user_id_fkey	65ff3a7a97702497841053f72444d534
