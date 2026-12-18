@@ -46,14 +46,8 @@ verify_jwt = true
 [functions.expert-account]
 verify_jwt = true
 
-[functions.create-expert]
-verify_jwt = true
 
-[functions.get-coordinates]
-verify_jwt = true
 
-[functions.generate-rapport-pdf]
-verify_jwt = true
 
 [functions.geocode-addresses]
 verify_jwt = false

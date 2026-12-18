@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1420" height="1270" viewBox="0 0 1420 1270">
+<defs><style>
+ text{font-family:Inter,'DejaVu Sans',sans-serif}
+ .t{font-size:24px;font-weight:600;fill:#111827}
+ .n{font-size:17px;font-weight:700;fill:#111827}
+ .s{font-size:15px;fill:#334155}
+ .l{font-size:14px}
+ .c{font-size:15px;font-weight:700;fill:#334155}
+ .no{font-size:14px;fill:#1f2937}
+</style>
+<marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1e3a8a"/></marker>
+<marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/></marker>
+<marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#64748b"/></marker>
+</defs>
+<rect width="1420" height="1270" fill="#fff"/>
+<text x="710.0" y="42" text-anchor="middle" class="t">STM-01 — Cycle de vie d'un mandat (règles au 15/12/2026)</text>
+<rect x="420" y="250" width="960" height="442" rx="18" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="8 6"/>
+<text x="1364" y="276" text-anchor="end" class="c">Avant l'expertise</text>
+<circle cx="680" cy="85" r="13" fill="#111827"/>
+<circle cx="680" cy="1205" r="15" fill="#fff" stroke="#111827" stroke-width="2"/><circle cx="680" cy="1205" r="9" fill="#111827"/>
+<path d="M680,98 L680,138" fill="none" stroke="#1e3a8a" stroke-width="1.8" marker-end="url(#ab)"/>
+<text x="692" y="124" text-anchor="start" class="l" fill="#1f2937">enregistrement</text>
+<rect x="555.0" y="138" width="250" height="64" rx="14" fill="#eef2ff" stroke="#1e3a8a" stroke-width="2"/>
+<text x="680" y="165" text-anchor="middle" class="n">draft</text>
+<text x="680" y="186" text-anchor="middle" class="s">brouillon</text>
+<path d="M680,202 L680,266" fill="none" stroke="#1e3a8a" stroke-width="1.8" marker-end="url(#ab)"/>
+<text x="692" y="228" text-anchor="start" class="l" fill="#1f2937">ajout à la liste de drop</text>
+<rect x="555.0" y="268" width="250" height="64" rx="14" fill="#eef2ff" stroke="#1e3a8a" stroke-width="2"/>
+<text x="680" y="295" text-anchor="middle" class="n">drop_pending</text>
+<text x="680" y="316" text-anchor="middle" class="s">liste de drop</text>
+<path d="M680,332 L680,566" fill="none" stroke="#1e3a8a" stroke-width="1.8" marker-end="url(#ab)"/>
+<text x="692" y="470" text-anchor="start" class="l" fill="#1f2937">attribution</text>
+<text x="692" y="488" text-anchor="start" class="l" fill="#1f2937">manuelle</text>
+<rect x="555.0" y="568" width="250" height="64" rx="14" fill="#eef2ff" stroke="#1e3a8a" stroke-width="2"/>
+<text x="680" y="595" text-anchor="middle" class="n">assigned</text>
+<text x="680" y="616" text-anchor="middle" class="s">attribué</text>
+<path d="M680,632 L680,756" fill="none" stroke="#1e3a8a" stroke-width="1.8" marker-end="url(#ab)"/>
+<text x="692" y="726" text-anchor="start" class="l" fill="#1f2937">« Commencer l'expertise »</text>
+<text x="692" y="744" text-anchor="start" class="l" fill="#1f2937">(présence vérifiée)</text>
+<rect x="555.0" y="758" width="250" height="64" rx="14" fill="#eef2ff" stroke="#1e3a8a" stroke-width="2"/>
+<text x="680" y="785" text-anchor="middle" class="n">in_progress</text>
+<text x="680" y="806" text-anchor="middle" class="s">expertise en cours</text>
+<path d="M680,822 L680,906" fill="none" stroke="#1e3a8a" stroke-width="1.8" marker-end="url(#ab)"/>
+<text x="692" y="870" text-anchor="start" class="l" fill="#1f2937">envoi du rapport</text>
+<rect x="555.0" y="908" width="250" height="64" rx="14" fill="#eef2ff" stroke="#1e3a8a" stroke-width="2"/>
+<text x="680" y="935" text-anchor="middle" class="n">waiting_report</text>
+<text x="680" y="956" text-anchor="middle" class="s">rapport à valider</text>
+<path d="M680,972 L680,1056" fill="none" stroke="#1e3a8a" stroke-width="1.8" marker-end="url(#ab)"/>
+<text x="692" y="1008" text-anchor="start" class="l" fill="#1f2937">rapport validé, ou refusé</text>
+<text x="692" y="1026" text-anchor="start" class="l" fill="#1f2937">(nouveau mandat -R)</text>
+<rect x="555.0" y="1058" width="250" height="64" rx="14" fill="#dcfce7" stroke="#15803d" stroke-width="2"/>
+<text x="680" y="1085" text-anchor="middle" class="n">closed</text>
+<text x="680" y="1106" text-anchor="middle" class="s">clôturé</text>
+<path d="M680,1122 L680,1188" fill="none" stroke="#1e3a8a" stroke-width="1.8" marker-end="url(#ab)"/>
+<rect x="870.0" y="418" width="180" height="64" rx="14" fill="#eef2ff" stroke="#1e3a8a" stroke-width="2"/>
+<text x="960" y="445" text-anchor="middle" class="n">dropped</text>
+<text x="960" y="466" text-anchor="middle" class="s">diffusé</text>
+<rect x="1100.0" y="418" width="240" height="64" rx="14" fill="#eef2ff" stroke="#1e3a8a" stroke-width="2"/>
+<text x="1220" y="445" text-anchor="middle" class="n">redrop</text>
+<text x="1220" y="466" text-anchor="middle" class="s">rediffusé (mandat -R)</text>
+<path d="M760,332 C790,380 900,370 945,416" fill="none" stroke="#1e3a8a" stroke-width="1.8" marker-end="url(#ab)"/>
+<text x="880" y="372" text-anchor="start" class="l" fill="#1f2937">drop simple / listes</text>
+<path d="M805,300 L1210,300 Q1220,300 1220,310 L1220,416" fill="none" stroke="#1e3a8a" stroke-width="1.8" marker-end="url(#ab)"/>
+<text x="1010" y="290" text-anchor="middle" class="l" fill="#1f2937">mandat -R uniquement</text>
+<path d="M960,482 L960,580 Q960,590 950,590 L807,590" fill="none" stroke="#1e3a8a" stroke-width="1.8" marker-end="url(#ab)"/>
+<text x="972" y="540" text-anchor="start" class="l" fill="#1f2937">prise en charge</text>
+<path d="M1220,482 L1220,602 Q1220,612 1210,612 L807,612" fill="none" stroke="#1e3a8a" stroke-width="1.8" marker-end="url(#ab)"/>
+<text x="1232" y="540" text-anchor="start" class="l" fill="#1f2937">prise en charge</text>
+<path d="M555,585 L392,585 Q380,585 380,573 L380,332 Q380,320 392,320 L553,320" fill="none" stroke="#1e3a8a" stroke-width="1.8" stroke-dasharray="7 5" marker-end="url(#ab)"/>
+<text x="434" y="440" text-anchor="start" class="l" fill="#1f2937">retrait ou refus justifié</text>
+<text x="434" y="458" text-anchor="start" class="l" fill="#1f2937">(avant l'engagement)</text>
+<path d="M555,790 L352,790 Q340,790 340,778 L340,302 Q340,290 352,290 L553,290" fill="none" stroke="#1e3a8a" stroke-width="1.8" stroke-dasharray="7 5" marker-end="url(#ab)"/>
+<text x="352" y="722" text-anchor="start" class="l" fill="#1f2937">abandon</text>
+<text x="352" y="740" text-anchor="start" class="l" fill="#1f2937">(expert suspendu)</text>
+<path d="M555,940 L312,940 Q300,940 300,928 L300,627 Q300,615 312,615 L553,615" fill="none" stroke="#1e3a8a" stroke-width="1.8" stroke-dasharray="7 5" marker-end="url(#ab)"/>
+<text x="288" y="790" text-anchor="end" class="l" fill="#1f2937">réattribution</text>
+<rect x="1060.0" y="758" width="200" height="64" rx="14" fill="#fff7ed" stroke="#c2410c" stroke-width="2"/>
+<text x="1160" y="785" text-anchor="middle" class="n">suspended</text>
+<text x="1160" y="806" text-anchor="middle" class="s">en pause</text>
+<rect x="1060.0" y="908" width="200" height="64" rx="14" fill="#f1f5f9" stroke="#64748b" stroke-width="2"/>
+<text x="1160" y="935" text-anchor="middle" class="n">cancelled</text>
+<text x="1160" y="956" text-anchor="middle" class="s">annulé</text>
+<path d="M805,790 L1058,790" fill="none" stroke="#c2410c" stroke-width="1.8" marker-end="url(#ao)"/>
+<text x="930" y="780" text-anchor="middle" class="l" fill="#c2410c">mise en pause</text>
+<path d="M1160,758 L1160,722 Q1160,710 1148,710 L772,710 Q760,710 760,698 L760,634" fill="none" stroke="#c2410c" stroke-width="1.8" stroke-dasharray="7 5" marker-end="url(#ao)"/>
+<text x="1146" y="732" text-anchor="end" class="l" fill="#c2410c">reprise (rapport non commencé)</text>
+<path d="M1160,822 L1160,906" fill="none" stroke="#64748b" stroke-width="1.8" marker-end="url(#ag)"/>
+<text x="1172" y="870" text-anchor="start" class="l" fill="#475569">annulation</text>
+<path d="M1160,972 L1160,1193 Q1160,1205 1148,1205 L697,1205" fill="none" stroke="#64748b" stroke-width="1.8" marker-end="url(#ag)"/>
+<path d="M60,1010 L500,1010 L520,1030 L520,1170 L60,1170 Z" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+<text x="76" y="1036" class="no">Flèches omises pour la lisibilité :</text>
+<text x="76" y="1058" class="no">• mise en pause et annulation depuis toute étape</text>
+<text x="76" y="1080" class="no">   « avant l'expertise » (annulation aussi du brouillon) ;</text>
+<text x="76" y="1102" class="no">• clôture « sans suite » depuis toute étape.</text>
+<text x="76" y="1124" class="no">Une fois l'expert engagé, la base refuse retrait</text>
+<text x="76" y="1146" class="no">et réattribution ; un abandon suspend l'expert.</text>
+</svg>
