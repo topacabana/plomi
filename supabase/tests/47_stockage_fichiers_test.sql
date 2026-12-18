@@ -28,7 +28,7 @@ end $f$;
 
 -- Lecture
 select is(pg_temp.vus('b0000000-0000-4000-8000-000000000001'),
-  'archives/2026.zip, exports/export.csv, rapports/rapport.pdf, rapports/photo.jpg',
+  'archives/2026.zip, exports/export.csv, rapports/photo.jpg, rapports/rapport.pdf',
   'gestionnaire A : archives de son organisation, ses exports, les fichiers des mandats de son organisation');
 select is(pg_temp.vus('b0000000-0000-4000-8000-000000000002'), '',
   'gestionnaire B : aucun fichier de l''organisation A');
@@ -59,8 +59,9 @@ select tests.as_user('b0000000-0000-4000-8000-000000000004');
 select throws_ok($$insert into storage.objects (bucket_id, name, owner, owner_id) values ('documents',
   'rapports/e0000000-0000-4000-8000-000000000002/medias/intrus.jpg', auth.uid(), auth.uid()::text)$$,
   '42501', null, 'un autre expert ne dépose rien dans le dossier du mandat de Sophie');
-select is((with u as (update storage.objects set metadata = '{"x":1}' where name like 'rapports/%photo.jpg' returning 1) select count(*) from u),
-  0::bigint, 'un autre expert ne remplace pas la photo de Sophie');
+update storage.objects set metadata = '{"x":1}' where name like 'rapports/%photo.jpg';
+select tests.as_postgres();
+select is((select metadata from storage.objects where name like 'rapports/%photo.jpg'), null, 'un autre expert ne remplace pas la photo de Sophie');
 select tests.as_postgres();
 
 select tests.as_user('b0000000-0000-4000-8000-000000000001');
