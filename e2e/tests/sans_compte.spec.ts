@@ -41,7 +41,6 @@ for (const [app, nom, login, publiques, protegees] of [
     }
 
     test("adresse inconnue : une page « introuvable » s'affiche (pas d'écran blanc)", async ({ page }) => {
-      if (nom === "expert") test.fail(true, "Échec connu (18/12/2026) : l'app expert n'a pas de page 404 ; /home/ ou toute adresse inconnue donne un écran blanc. À retirer quand la page existera.");
       await ouvrir(page, `${app}/adresse-inexistante-${Date.now()}`);
       expect((await page.locator("body").innerText()).trim().length).toBeGreaterThan(10);
     });
