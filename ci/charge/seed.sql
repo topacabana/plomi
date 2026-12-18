@@ -41,7 +41,7 @@ select gen_random_uuid(), u.id::text, u.id, jsonb_build_object('sub', u.id::text
 
 insert into public.user_profiles (id, email, role, organization_id, is_supervisor)
 select u.id, u.email,
-       case when u.email like 'gestionnaire%' then 'gestionnaire_assurance' else 'expert' end,
+       (case when u.email like 'gestionnaire%' then 'gestionnaire_assurance' else 'expert' end)::app_role,
        case when u.email like 'gestionnaire%' then '1c000000-0000-4000-8000-000000000001'::uuid
             else '1c000000-0000-4000-8000-000000000002'::uuid end,
        u.email like 'gestionnaire%'
