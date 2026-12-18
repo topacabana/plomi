@@ -75,3 +75,6 @@ revoke execute on function public.trg_notify_expert_assignment() from public, an
 revoke execute on function public.trg_notify_expert_own_suspension() from public, anon, authenticated;
 revoke execute on function public.trg_notify_experts_targeted_drop() from public, anon, authenticated;
 revoke execute on function public.trg_redrop_autolaunch() from public, anon, authenticated;
+-- Deux autres fonctions internes encore appelables par un compte connecté en production (déclencheur et déclencheur d'événement)
+revoke execute on function public.sync_user_email() from public, anon, authenticated;
+revoke execute on function public.rls_auto_enable() from public, anon, authenticated;

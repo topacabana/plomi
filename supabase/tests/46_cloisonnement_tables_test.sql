@@ -98,11 +98,12 @@ select pg_temp.controle('gestionnaire B', 'b0000000-0000-4000-8000-000000000002'
 select pg_temp.controle('expert Thierry', 'b0000000-0000-4000-8000-000000000004', 'c0000000-0000-4000-8000-000000000002');
 
 -- Les données de A existent bien (sinon le contrôle ne prouverait rien)
-select ok((select count(*) from public.expert_performance_logs where mandate_id in (select id from ref_m)) > 0
-      and (select count(*) from public.mandate_locks where mandate_id in (select id from ref_m)) > 0
-      and (select count(*) from public.notifications where user_id in (select id from ref_u)) > 0
-      and (select count(*) from public.rgpd_requests where organization_id = 'a0000000-0000-4000-8000-000000000001') > 0,
-  'jeu de données : l''organisation A a des lignes dans les tables contrôlées');
+select is((select string_agg(t, ', ' order by t) from (values
+   ('expert_performance_logs', (select count(*) from public.expert_performance_logs where mandate_id in (select id from ref_m))),
+   ('mandate_locks', (select count(*) from public.mandate_locks where mandate_id in (select id from ref_m))),
+   ('notifications', (select count(*) from public.notifications where user_id in (select id from ref_u))),
+   ('rgpd_requests', (select count(*) from public.rgpd_requests where organization_id = 'a0000000-0000-4000-8000-000000000001'))) v(t, n)
+   where n = 0), null, 'jeu de données : l''organisation A a des lignes dans les tables contrôlées');
 select ok((select count(distinct objet) from couverture where lecteur = 'gestionnaire B') >= 30,
   'au moins 30 tables et vues contrôlées pour le gestionnaire B');
 select is((select coalesce(string_agg(objet || ' (' || n || ')', ', ' order by objet), '') from fuites where lecteur = 'gestionnaire B'), '',
