@@ -23,7 +23,11 @@ test.describe("App gestionnaire, compte de test", () => {
       });
     }
     expect([...new Set(s.erreursJs)], "erreurs JavaScript").toEqual([]);
-    expect(resumer(s.erreursApi), "appels Supabase en erreur").toEqual([]);
+    // Le compte de test est un simple gestionnaire : les fonctions réservées au superviseur doivent le refuser (403).
+    const reserve = /^403 POST \/rest\/v1\/rpc\/(recruitment_data|kpi_page_data|expert_lists_page_data|csv_import_analyze|csv_import_build) /;
+    const refusAttendus = s.erreursApi.filter((e) => reserve.test(e));
+    if (refusAttendus.length) console.log("refus attendus (réservé au superviseur) :\n  " + resumer(refusAttendus).join("\n  "));
+    expect(resumer(s.erreursApi.filter((e) => !reserve.test(e))), "appels Supabase en erreur").toEqual([]);
   });
 });
 
