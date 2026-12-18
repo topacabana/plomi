@@ -4,6 +4,9 @@
 // POST { action: "remove", id }                                                   -> RPC supervisor_remove_manager + blocage de la connexion
 // POST { action: "remove_expert", id, motif? }                                    -> RPC supervisor_delete_expert + blocage de la connexion de l'expert
 // Option soft_errors: true -> les refus répondent 200 { ok: false, error } (workflows natifs WeWeb)
+// v6 (18/12/2026) : le lien d'invitation renvoie vers la page « Nouveau mot de passe » de l'app gestionnaire
+//   (adresse publiée lue dans app_settings.manager_app_origin). Sans redirection explicite, Supabase renvoyait
+//   vers l'adresse par défaut du projet, l'app expert, qui déconnecte aussitôt un compte gestionnaire.
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
 const cors = {
@@ -55,8 +58,11 @@ Deno.serve(async (req) => {
         // Ancien gestionnaire retiré ou invitation interrompue : on le réactive
         await admin.auth.admin.updateUserById(id, { ban_duration: "none" });
       } else {
+        const { data: origine } = await admin.from("app_settings").select("value").eq("key", "manager_app_origin").maybeSingle();
+        const appGestionnaire = String(origine?.value ?? "").replace(/\/+$/, "");
         const { data: inv, error: eInv } = await admin.auth.admin.inviteUserByEmail(email, {
           data: { first_name: first, last_name: last, name: `${first} ${last}`, role: "gestionnaire_assurance" },
+          ...(appGestionnaire ? { redirectTo: `${appGestionnaire}/nouveau-mot-de-passe` } : {}),
         });
         if (eInv) return out({ error: "Invitation impossible : " + eInv.message }, 400);
         id = inv.user!.id;
