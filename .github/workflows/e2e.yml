@@ -25,3 +25,18 @@ jobs:
       - name: Exploration
         if: ${{ inputs.explorer != '' }}
         run: node explore.mjs ${{ inputs.explorer }}
+      - name: Tests de bout en bout
+        if: ${{ inputs.explorer == '' }}
+        env:
+          E2E_GESTIONNAIRE_EMAIL: ${{ secrets.E2E_GESTIONNAIRE_EMAIL }}
+          E2E_GESTIONNAIRE_MDP: ${{ secrets.E2E_GESTIONNAIRE_MDP }}
+          E2E_EXPERT_EMAIL: ${{ secrets.E2E_EXPERT_EMAIL }}
+          E2E_EXPERT_MDP: ${{ secrets.E2E_EXPERT_MDP }}
+        run: npx playwright test
+      - name: Rapport Playwright (captures et traces des échecs)
+        if: ${{ always() && inputs.explorer == '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapport-e2e
+          path: e2e/rapport
+          retention-days: 14

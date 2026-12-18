@@ -1,0 +1,48 @@
+// Avec un compte de test (secrets GitHub) : connexion, puis parcours des pages principales en lecture seule.
+// Chaque page doit s'afficher sans erreur JavaScript et sans appel Supabase en erreur.
+import { test, expect } from "@playwright/test";
+import { GESTIONNAIRE, EXPERT, surveiller, ouvrir, connecter } from "./outils";
+
+const G_MAIL = process.env.E2E_GESTIONNAIRE_EMAIL ?? "", G_MDP = process.env.E2E_GESTIONNAIRE_MDP ?? "";
+const X_MAIL = process.env.E2E_EXPERT_EMAIL ?? "", X_MDP = process.env.E2E_EXPERT_MDP ?? "";
+
+test.describe("App gestionnaire, compte de test", () => {
+  test.skip(!G_MAIL || !G_MDP, "secrets E2E_GESTIONNAIRE_EMAIL / E2E_GESTIONNAIRE_MDP absents");
+  test.describe.configure({ mode: "serial" });
+
+  test("connexion puis parcours des pages", async ({ page }) => {
+    test.setTimeout(240_000);
+    const s = surveiller(page);
+    await connecter(page, GESTIONNAIRE, "login", G_MAIL, G_MDP);
+    for (const p of ["tableau-de-bord", "home", "liste-de-drop", "experts", "archives", "assureurs", "attribution-manuelle",
+                     "recrutement-experts", "demandes-rgpd", "kpis", "mandates_creation"]) {
+      await test.step(p, async () => {
+        await ouvrir(page, `${GESTIONNAIRE}/${p}`);
+        await expect(page).not.toHaveURL(/\/login\/?/);
+        expect((await page.locator("body").innerText()).trim().length, `${p} : page vide`).toBeGreaterThan(30);
+      });
+    }
+    expect(s.erreursJs, "erreurs JavaScript").toEqual([]);
+    expect(s.erreursApi, "appels Supabase en erreur").toEqual([]);
+  });
+});
+
+test.describe("App expert, compte de test", () => {
+  test.skip(!X_MAIL || !X_MDP, "secrets E2E_EXPERT_EMAIL / E2E_EXPERT_MDP absents");
+
+  test("connexion puis parcours des pages", async ({ page }) => {
+    test.setTimeout(180_000);
+    const s = surveiller(page);
+    await connecter(page, EXPERT, "log-in", X_MAIL, X_MDP);
+    for (const p of ["home", "profil", "archives", "cgu"]) {
+      await test.step(p, async () => {
+        await ouvrir(page, `${EXPERT}/${p}`);
+        await expect(page).not.toHaveURL(/\/log-in\/?/);
+        expect((await page.locator("body").innerText()).trim().length, `${p} : page vide`).toBeGreaterThan(30);
+        await expect(page.getByText("Chargement impossible")).toHaveCount(0);
+      });
+    }
+    expect(s.erreursJs, "erreurs JavaScript").toEqual([]);
+    expect(s.erreursApi, "appels Supabase en erreur").toEqual([]);
+  });
+});
