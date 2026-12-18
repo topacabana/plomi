@@ -115,7 +115,5 @@ select is((select string_agg(p.proname, ', ' order by p.proname) from pg_proc p
                                 'plo_expert_scores_org')),
   null, 'visiteur non connecté : aucune page de lecture appelable');
 
-select diag('expert, experts_menu_list : ' || coalesce((select coalesce(sortie, erreur) from appels where lecteur = 'expert' and page = 'public.experts_menu_list()'), '?'));
-select diag('expert, insurers_list : ' || coalesce((select coalesce(sortie, erreur) from appels where lecteur = 'expert' and page = 'public.insurers_list()'), '?'));
 select * from finish();
 rollback;
