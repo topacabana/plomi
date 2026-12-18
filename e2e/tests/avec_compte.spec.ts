@@ -1,7 +1,7 @@
 // Avec un compte de test (secrets GitHub) : connexion, puis parcours des pages principales en lecture seule.
 // Chaque page doit s'afficher sans erreur JavaScript et sans appel Supabase en erreur.
 import { test, expect } from "@playwright/test";
-import { GESTIONNAIRE, EXPERT, surveiller, ouvrir, connecter } from "./outils";
+import { GESTIONNAIRE, EXPERT, surveiller, ouvrir, connecter, resumer } from "./outils";
 
 const G_MAIL = process.env.E2E_GESTIONNAIRE_EMAIL ?? "", G_MDP = process.env.E2E_GESTIONNAIRE_MDP ?? "";
 const X_MAIL = process.env.E2E_EXPERT_EMAIL ?? "", X_MDP = process.env.E2E_EXPERT_MDP ?? "";
@@ -22,8 +22,8 @@ test.describe("App gestionnaire, compte de test", () => {
         expect((await page.locator("body").innerText()).trim().length, `${p} : page vide`).toBeGreaterThan(30);
       });
     }
-    expect(s.erreursJs, "erreurs JavaScript").toEqual([]);
-    expect(s.erreursApi, "appels Supabase en erreur").toEqual([]);
+    expect([...new Set(s.erreursJs)], "erreurs JavaScript").toEqual([]);
+    expect(resumer(s.erreursApi), "appels Supabase en erreur").toEqual([]);
   });
 });
 
@@ -42,7 +42,7 @@ test.describe("App expert, compte de test", () => {
         await expect(page.getByText("Chargement impossible")).toHaveCount(0);
       });
     }
-    expect(s.erreursJs, "erreurs JavaScript").toEqual([]);
-    expect(s.erreursApi, "appels Supabase en erreur").toEqual([]);
+    expect([...new Set(s.erreursJs)], "erreurs JavaScript").toEqual([]);
+    expect(resumer(s.erreursApi), "appels Supabase en erreur").toEqual([]);
   });
 });

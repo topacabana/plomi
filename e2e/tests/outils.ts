@@ -10,7 +10,7 @@ export function surveiller(page: Page) {
   page.on("pageerror", (e) => erreursJs.push(e.message));
   page.on("response", (r) => {
     const u = r.url();
-    if (u.includes(".supabase.co") && r.status() >= 400) erreursApi.push(`${r.status()} ${r.request().method()} ${u.split("?")[0]}`);
+    if (u.includes(".supabase.co") && r.status() >= 400) erreursApi.push(`${r.status()} ${r.request().method()} ${u.split("?")[0].replace(/^https:\/\/[^/]+/, "")} (page ${new URL(page.url()).pathname})`);
   });
   return { erreursJs, erreursApi };
 }
@@ -24,8 +24,25 @@ export async function ouvrir(page: Page, url: string) {
 /** Connexion avec un compte de test (identifiants lus dans les secrets GitHub, jamais écrits dans le code). */
 export async function connecter(page: Page, app: string, cheminLogin: string, email: string, motDePasse: string) {
   await ouvrir(page, `${app}/${cheminLogin}`);
+  await page.locator('input[type="email"]').waitFor({ state: "visible", timeout: 30_000 });
   await page.locator('input[type="email"]').fill(email);
   await page.locator('input[type="password"]').fill(motDePasse);
+  const reponses: string[] = [];
+  page.on("response", async (r) => {
+    if (r.url().includes("/auth/v1/token")) reponses.push(`${r.status()} ${(await r.text().catch(() => "")).slice(0, 120)}`);
+  });
   await page.getByText("Se connecter", { exact: true }).click();
-  await expect(page).not.toHaveURL(new RegExp(`/${cheminLogin}/?$`), { timeout: 30_000 });
+  try {
+    await expect(page).not.toHaveURL(new RegExp(`/${cheminLogin}/?$`), { timeout: 30_000 });
+  } catch {
+    const texte = (await page.locator("body").innerText()).replace(/\s+/g, " ").slice(0, 300);
+    throw new Error(`connexion non aboutie ; réponse d'authentification : ${reponses.join(" | ") || "aucune"} ; page : « ${texte} »`);
+  }
+}
+
+/** Résumé lisible des appels en erreur : une ligne par appel distinct, avec le nombre d'occurrences. */
+export function resumer(liste: string[]) {
+  const n = new Map<string, number>();
+  for (const l of liste) n.set(l, (n.get(l) ?? 0) + 1);
+  return [...n].sort((a, b) => b[1] - a[1]).map(([l, c]) => `${c} × ${l}`);
 }
