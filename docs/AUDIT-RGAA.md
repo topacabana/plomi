@@ -47,3 +47,15 @@ Date : 18/11/2026. Apps auditées en production :
 2. Étiquettes des champs (A04) : remplacer les *placeholders* par des étiquettes visibles, en commençant par la connexion et la création de mandat.
 3. Éléments cliquables au clavier (A03) : remplacer les `div` cliquables par des boutons ou des liens natifs WeWeb.
 4. Titres balisés (A05) dans l'app expert, cibles de 44 px (A08), badge WeWeb.
+
+## Suivi du 18/12/2026
+
+| Lot | Fait | Reste |
+|---|---|---|
+| 1. Accès privé des pages | Workflows « Accès privé » des deux apps (18/11), vérifiés par les tests de bout en bout | — |
+| 2. Étiquettes (A04) | Libellés visibles sur la connexion et les formulaires ; nom accessible (`aria-label`) posé sur les 106 champs de saisie des deux apps (vérifié sur la version publiée : l'attribut arrive bien sur la balise `input`) | Listes déroulantes et sélecteurs de date (composants WeWeb sans attribut sur le champ interne) |
+| 3. Clavier (A03) | Œil du mot de passe des deux apps remplacé par un vrai bouton ; cloche des notifications et bascule carte / liste de l'app expert doublées d'un bouton natif (Entrée et Espace déclenchent le même workflow) | Icônes d'action des listes de l'app gestionnaire (10 à 56 par page) : WeWeb n'offre pas d'événement clavier sur une icône ou un bloc ; correctif = les remplacer par des boutons, reporté après le jury |
+| Langue (RGAA 8.3) | — | `lang="en"` : passer l'app en français oblige à ressaisir tous les textes sous la langue « fr » ; reporté après le jury, limite assumée |
+| Page 404 | Pages « Page introuvable » dans les deux apps | — |
+
+Contrôle automatique : le test « mauvais mot de passe » (e2e/tests/sans_compte.spec.ts) vérifie les noms accessibles des champs de connexion et la présence du bouton œil dans les deux apps.
