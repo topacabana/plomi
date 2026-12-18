@@ -30,7 +30,7 @@ Deno.serve(async (req) => {
     if (body.action === "change_email") {
       const email = String(body.email ?? "").trim().toLowerCase();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "Adresse e-mail invalide" }, 400);
-      if (email === (u.user.email ?? "").toLowerCase()) return json({ message: "" });
+      if (email === (u?.user?.email ?? "").toLowerCase()) return json({ message: "" });
       const res = await fetch(`${url}/auth/v1/user`, {
         method: "PUT",
         headers: { Authorization: authHeader, apikey: anon, "Content-Type": "application/json" },

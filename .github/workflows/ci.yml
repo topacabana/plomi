@@ -51,12 +51,13 @@ jobs:
 
       - name: Edge Functions, vérification des types (deno check)
         run: |
-          set -o pipefail
+          echec=0
           for f in supabase/functions/*/index.ts; do
             d=$(basename "$(dirname "$f")")
             case "$d" in create-expert|generate-rapport-pdf|get-coordinates) continue;; esac
-            echo "::group::$d"; deno check "$f"; echo "::endgroup::"
+            echo "::group::$d"; deno check "$f" || { echo "::error::types : $d"; echec=1; }; echo "::endgroup::"
           done
+          exit $echec
 
       - name: Edge Functions servies localement (contrôle d'accès réel)
         run: |

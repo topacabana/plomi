@@ -81,6 +81,6 @@ Deno.serve(async (req) => {
     }
     return json({ expert_id: expertId, user_id: inv.user.id, invited: email });
   } catch (e) {
-    return json({ error: String(e?.message ?? e) }, 500);
+    return json({ error: String((e as Error)?.message ?? e) }, 500);
   }
 });
