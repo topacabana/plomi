@@ -19,6 +19,8 @@ test.describe("App gestionnaire, compte de test", () => {
       await test.step(p || "accueil", async () => {
         await ouvrir(page, `${GESTIONNAIRE}/${p}`);
         await expect(page).not.toHaveURL(/\/login\/?/);
+        // pages réservées au superviseur : un simple gestionnaire est renvoyé au tableau de bord (vérifié le 18/12/2026)
+        if (p === "kpis" || p === "recrutement-experts") await expect(page).toHaveURL(/tableau-de-bord|\/$/, { timeout: 15_000 });
         expect((await page.locator("body").innerText()).trim().length, `${p} : page vide`).toBeGreaterThan(30);
       });
     }

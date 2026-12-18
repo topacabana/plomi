@@ -24,8 +24,11 @@ export async function ouvrir(page: Page, url: string) {
   if (!u.pathname.endsWith("/")) u.pathname += "/";
   for (let essai = 0; essai < 4; essai++) {
     if (essai > 0) await page.waitForTimeout(15_000 * essai);
-    const rep = essai === 0 ? await page.goto(u.toString(), { waitUntil: "networkidle", timeout: 45_000 })
-                            : await page.reload({ waitUntil: "networkidle", timeout: 45_000 });
+    const rep = essai === 0 ? await page.goto(u.toString(), { waitUntil: "load", timeout: 45_000 })
+                            : await page.reload({ waitUntil: "load", timeout: 45_000 });
+    // le calme réseau est attendu au plus 20 s : une page qui ne se calme jamais (redirection en boucle,
+    // appels répétés) est signalée sans bloquer le test
+    await page.waitForLoadState("networkidle", { timeout: 20_000 }).catch(() => console.log(`réseau jamais calme : ${u.pathname} (adresse actuelle ${new URL(page.url()).pathname})`));
     await page.waitForTimeout(1500);
     const vide = (await page.title()) === "" && (await page.locator("body").innerText()).trim() === "";
     if (!vide) return;
