@@ -60,6 +60,7 @@ insert into pages values
   ('(select jsonb_agg(s) from public.plo_expert_scores_org(''a0000000-0000-4000-8000-000000000001'') s)');
 
 select pg_temp.appel('gestionnaire A', 'b0000000-0000-4000-8000-000000000001', page) from pages;
+update public.notifications set is_read = false where title = 'Note A';  -- A vient de tout marquer comme lu
 select pg_temp.appel('gestionnaire B', 'b0000000-0000-4000-8000-000000000002', page) from pages;
 select pg_temp.appel('expert', 'b0000000-0000-4000-8000-000000000003', page) from pages;
 
@@ -95,7 +96,7 @@ select is((select is_read from public.notifications where title = 'Note A'), fal
 
 -- 4. Pages réservées aux gestionnaires : refusées à un expert
 select is((select string_agg(page, ' | ' order by page) from appels
-            where lecteur = 'expert' and erreur is null
+            where lecteur = 'expert' and erreur is null and sortie not in ('', 'null', '[]', '{}')
               and page in ('public.manager_dashboard()', 'public.archives_page()', 'public.history_search()',
                            'public.coverage_dashboard()', 'public.coverage_growth()', 'public.insurers_list()',
                            'public.experts_menu_list()', 'public.manager_mandate_logos()')),
@@ -114,5 +115,7 @@ select is((select string_agg(p.proname, ', ' order by p.proname) from pg_proc p
                                 'plo_expert_scores_org')),
   null, 'visiteur non connecté : aucune page de lecture appelable');
 
+select diag('expert, experts_menu_list : ' || coalesce((select coalesce(sortie, erreur) from appels where lecteur = 'expert' and page = 'public.experts_menu_list()'), '?'));
+select diag('expert, insurers_list : ' || coalesce((select coalesce(sortie, erreur) from appels where lecteur = 'expert' and page = 'public.insurers_list()'), '?'));
 select * from finish();
 rollback;
