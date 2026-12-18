@@ -41,8 +41,7 @@ verifie "freeze-mandate-pdf faux jeton + mandat ciblé" 401 -X POST "$B/freeze-m
 JETON="ci-$(openssl rand -hex 12)"
 psql "$DB" -qAt -c "select vault.create_secret('$JETON', 'travel_cron_token');" >/dev/null
 verifie "purge-storage bon jeton (file vide)" 200 -X POST "$B/purge-storage" -H 'Content-Type: application/json' -d "{\"token\":\"$JETON\"}"
-verifie "beneficiary-mail bon jeton (clé Brevo absente en CI)" 503 -X POST "$B/beneficiary-mail" -H 'Content-Type: application/json' -d "{\"token\":\"$JETON\"}"
-grep -q 'BREVO_API_KEY' /tmp/rep.txt || { echo "ÉCHEC beneficiary-mail : le jeton n'a pas été accepté ($(head -c 200 /tmp/rep.txt))"; echec=$((echec+1)); }
+verifie "beneficiary-mail bon jeton (file vide)" 200 -X POST "$B/beneficiary-mail" -H 'Content-Type: application/json' -d "{\"token\":\"$JETON\"}"
 
 verifie "l : code mal formé" 400 "$B/l?c=abc"
 verifie "l : code inconnu" 404 "$B/l?c=ABCDEFGHIJ"

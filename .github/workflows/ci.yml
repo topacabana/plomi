@@ -61,7 +61,9 @@ jobs:
 
       - name: Edge Functions servies localement (contrôle d'accès réel)
         run: |
-          supabase functions serve > /tmp/functions.log 2>&1 &
+          # clé factice : les fonctions passent leur test de configuration et atteignent leur contrôle d'accès
+          echo "BREVO_API_KEY=ci-factice-aucun-envoi" > /tmp/functions.env
+          supabase functions serve --env-file /tmp/functions.env > /tmp/functions.log 2>&1 &
           bash ci/edge_smoke.sh || { echo "--- journal des fonctions ---"; tail -80 /tmp/functions.log; exit 1; }
 
       - name: Analyse statique des fonctions (lint, bloquante)
