@@ -49,6 +49,10 @@ for (const [app, nom, login, publiques, protegees] of [
       const refus: number[] = [];
       page.on("response", (r) => { if (r.url().includes("/auth/v1/token")) refus.push(r.status()); });
       await ouvrir(page, `${app}/${login}`);
+      // RGAA (18/12/2026) : champs nommés pour les lecteurs d'écran, œil du mot de passe atteignable au clavier
+      await expect(page.getByLabel("E-mail", { exact: true })).toBeVisible();
+      await expect(page.getByLabel("Mot de passe", { exact: true })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Afficher ou masquer le mot de passe" })).toBeVisible();
       await page.locator('input[type="email"]').fill(`inconnu-${Date.now()}@exemple.invalid`);
       await page.locator('input[type="password"]').fill(`faux-${Math.random().toString(36).slice(2)}`);
       await page.getByText("Se connecter", { exact: true }).click();
