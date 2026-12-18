@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1460" height="900" viewBox="0 0 1460 900">
+<defs><style>
+ text{font-family:Inter,'DejaVu Sans',sans-serif}
+ .t{font-size:24px;font-weight:600;fill:#111827}
+ .h{font-size:17px;font-weight:700;fill:#111827}
+ .st{font-size:13px;font-style:italic;fill:#475569}
+ .a{font-size:14.5px;fill:#1f2937}
+ .m{font-size:14.5px;fill:#1e3a8a}
+ .l{font-size:14px;fill:#1f2937}
+ .k{font-size:14px;font-weight:600;fill:#1e3a8a}
+ .no{font-size:14px;fill:#1f2937}
+</style>
+<marker id="dia" viewBox="0 0 20 12" refX="0" refY="6" markerWidth="20" markerHeight="12" orient="auto-start-reverse"><path d="M0,6 L10,0 L20,6 L10,12 z" fill="#1e3a8a"/></marker>
+</defs>
+<rect width="1460" height="100%" fill="#fff"/>
+<text x="730.0" y="42" text-anchor="middle" class="t">CLS-01 (1/2) — Acteurs, listes et attributions</text>
+<rect x="560.0" y="80" width="340" height="128" rx="12" fill="#fff" stroke="#1e3a8a" stroke-width="2"/>
+<path d="M561.0,122 L561.0,92 Q561.0,81 572.0,81 L888.0,81 Q899.0,81 899.0,92 L899.0,122 Z" fill="#eef2ff"/>
+<text x="730" y="107" text-anchor="middle" class="h">Organisation</text>
+<line x1="560.0" y1="122" x2="900.0" y2="122" stroke="#1e3a8a" stroke-width="1.5"/>
+<text x="574.0" y="148" class="a">id : uuid</text>
+<text x="574.0" y="170" class="a">nom : texte</text>
+<text x="574.0" y="192" class="a">type : insurance | expert_company</text>
+<rect x="40.0" y="298" width="380" height="150" rx="12" fill="#fff" stroke="#1e3a8a" stroke-width="2"/>
+<path d="M41.0,340 L41.0,310 Q41.0,299 52.0,299 L408.0,299 Q419.0,299 419.0,310 L419.0,340 Z" fill="#eef2ff"/>
+<text x="230" y="325" text-anchor="middle" class="h">UtilisateurProfil</text>
+<line x1="40.0" y1="340" x2="420.0" y2="340" stroke="#1e3a8a" stroke-width="1.5"/>
+<text x="54.0" y="366" class="a">id : uuid</text>
+<text x="54.0" y="388" class="a">role : gestionnaire_assurance | expert</text>
+<text x="54.0" y="410" class="a">prenom, nom : texte</text>
+<text x="54.0" y="432" class="a">est_superviseur : booléen</text>
+<rect x="520.0" y="298" width="280" height="128" rx="12" fill="#fff" stroke="#1e3a8a" stroke-width="2"/>
+<path d="M521.0,340 L521.0,310 Q521.0,299 532.0,299 L788.0,299 Q799.0,299 799.0,310 L799.0,340 Z" fill="#eef2ff"/>
+<text x="660" y="325" text-anchor="middle" class="h">ListeExperts</text>
+<line x1="520.0" y1="340" x2="800.0" y2="340" stroke="#1e3a8a" stroke-width="1.5"/>
+<text x="534.0" y="366" class="a">nom : texte</text>
+<text x="534.0" y="388" class="a">automatique : booléen</text>
+<text x="534.0" y="410" class="a">regle : jsonb</text>
+<rect x="1090.0" y="318" width="240" height="58" rx="12" fill="#fff" stroke="#64748b" stroke-width="2" stroke-dasharray="7 5"/>
+<path d="M1091.0,376 L1091.0,330 Q1091.0,319 1102.0,319 L1318.0,319 Q1329.0,319 1329.0,330 L1329.0,376 Z" fill="#f1f5f9"/>
+<text x="1210" y="340" text-anchor="middle" class="st">« voir 2/2 »</text>
+<text x="1210" y="362" text-anchor="middle" class="h">Mandat</text>
+<rect x="80.0" y="558" width="300" height="106" rx="12" fill="#fff" stroke="#1e3a8a" stroke-width="2"/>
+<path d="M81.0,600 L81.0,570 Q81.0,559 92.0,559 L368.0,559 Q379.0,559 379.0,570 L379.0,600 Z" fill="#eef2ff"/>
+<text x="230" y="585" text-anchor="middle" class="h">Notification</text>
+<line x1="80.0" y1="600" x2="380.0" y2="600" stroke="#1e3a8a" stroke-width="1.5"/>
+<text x="94.0" y="626" class="a">type, titre, message : texte</text>
+<text x="94.0" y="648" class="a">lu : booléen</text>
+<rect x="440.0" y="558" width="440" height="302" rx="12" fill="#fff" stroke="#1e3a8a" stroke-width="2"/>
+<path d="M441.0,600 L441.0,570 Q441.0,559 452.0,559 L868.0,559 Q879.0,559 879.0,570 L879.0,600 Z" fill="#eef2ff"/>
+<text x="660" y="585" text-anchor="middle" class="h">Expert</text>
+<line x1="440.0" y1="600" x2="880.0" y2="600" stroke="#1e3a8a" stroke-width="1.5"/>
+<text x="454.0" y="626" class="a">id : uuid</text>
+<text x="454.0" y="648" class="a">societe, siret : texte</text>
+<text x="454.0" y="670" class="a">zone_couverte : texte</text>
+<text x="454.0" y="692" class="a">statut : new | connecte | deconnecte | suspendu</text>
+<text x="454.0" y="714" class="a">latitude, longitude : décimal</text>
+<line x1="440.0" y1="730" x2="880.0" y2="730" stroke="#1e3a8a" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="454.0" y="756" class="m">+ prendreEnCharge(mandat, creneau)</text>
+<text x="454.0" y="778" class="m">+ sEngager(mandat)  — « Commencer le rapport »</text>
+<text x="454.0" y="800" class="m">+ commencerExpertise(mandat)</text>
+<text x="454.0" y="822" class="m">+ envoyerRapport(mandat, pieces, synthese)</text>
+<text x="454.0" y="844" class="m">+ abandonner(mandat, motif)</text>
+<rect x="985.0" y="618" width="450" height="128" rx="12" fill="#fff" stroke="#1e3a8a" stroke-width="2"/>
+<path d="M986.0,660 L986.0,630 Q986.0,619 997.0,619 L1423.0,619 Q1434.0,619 1434.0,630 L1434.0,660 Z" fill="#eef2ff"/>
+<text x="1210" y="645" text-anchor="middle" class="h">Attribution</text>
+<line x1="985.0" y1="660" x2="1435.0" y2="660" stroke="#1e3a8a" stroke-width="1.5"/>
+<text x="999.0" y="686" class="a">type : automatic | manual | redrop | redrop_list</text>
+<text x="999.0" y="708" class="a">statut : pending | accepted | refused | expired | cancelled</text>
+<text x="999.0" y="730" class="a">date : horodatage</text>
+<path d="M600.0,208 L600.0,253 L230,253 L230,298" fill="none" stroke="#1e3a8a" stroke-width="1.8"/>
+<text x="608.0" y="228" text-anchor="start" class="k">1</text>
+<text x="238" y="290" text-anchor="start" class="k">0..*</text>
+<path d="M660,208 L660,298" fill="none" stroke="#1e3a8a" stroke-width="1.8"/>
+<text x="668" y="228" text-anchor="start" class="k">1</text>
+<text x="668" y="290" text-anchor="start" class="k">0..*</text>
+<path d="M860.0,208 L860.0,253 L1210,253 L1210,318" fill="none" stroke="#1e3a8a" stroke-width="1.8"/>
+<text x="868.0" y="228" text-anchor="start" class="k">1</text>
+<text x="1218" y="310" text-anchor="start" class="k">0..*</text>
+<text x="1055.0" y="245" text-anchor="middle" class="l">émet ▸</text>
+<path d="M800.0,347.0 L1090.0,347.0" fill="none" stroke="#1e3a8a" stroke-width="1.8"/>
+<text x="808.0" y="339.0" text-anchor="start" class="k">*</text>
+<text x="1082.0" y="339.0" text-anchor="end" class="k">*</text>
+<text x="945.0" y="369.0" text-anchor="middle" class="l">ciblées par le drop</text>
+<path d="M660,426 L660,558" fill="none" stroke="#1e3a8a" stroke-width="1.8"/>
+<text x="668" y="446" text-anchor="start" class="k">*</text>
+<text x="668" y="550" text-anchor="start" class="k">*</text>
+<text x="652" y="497.0" text-anchor="end" class="l">membres</text>
+<path d="M420.0,418 L480.0,418 L480.0,558" fill="none" stroke="#1e3a8a" stroke-width="1.8"/>
+<text x="428.0" y="410" text-anchor="start" class="k">1</text>
+<text x="488.0" y="550" text-anchor="start" class="k">0..1</text>
+<path d="M230,448 L230,558" fill="none" stroke="#1e3a8a" stroke-width="1.8"/>
+<text x="238" y="468" text-anchor="start" class="k">1</text>
+<text x="238" y="550" text-anchor="start" class="k">0..*</text>
+<path d="M880.0,682.0 L985.0,682.0" fill="none" stroke="#1e3a8a" stroke-width="1.8"/>
+<text x="888.0" y="674.0" text-anchor="start" class="k">1</text>
+<text x="977.0" y="704.0" text-anchor="end" class="k">0..*</text>
+<path d="M1210,376 L1210,618" fill="none" stroke="#1e3a8a" stroke-width="1.8"/>
+<text x="1218" y="396" text-anchor="start" class="k">1</text>
+<text x="1218" y="610" text-anchor="start" class="k">0..*</text>
+</svg>

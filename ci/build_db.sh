@@ -4,12 +4,22 @@
 #   2. instantané du schéma de production du 08/11/2026 (supabase/schema, remis en ordre par build_baseline.py) ;
 #   3. rejeu de toutes les migrations postérieures à l'instantané (ci/BASELINE), dans l'ordre ;
 #   4. jeu de données des tests (ci/fixtures.sql).
+# Comparaison dépôt / production : juste après la dernière migration déjà appliquée en production
+# (ligne « version-production » de ci/empreinte_production.tsv), l'empreinte du schéma reconstruit doit être
+# identique à celle relevée en production. Les migrations suivantes, pas encore en production, sont rejouées ensuite.
 # Usage : bash ci/build_db.sh "postgresql://postgres:postgres@127.0.0.1:54322/postgres"
 set -euo pipefail
 DB="${1:?URL de la base attendue}"
 cd "$(dirname "$0")/.."
 PSQL=(psql "$DB" -v ON_ERROR_STOP=1 -q -X)
 CUTOFF="$(tr -d '[:space:]' < ci/BASELINE)"
+VPROD="$(sed -n 's/^# version-production: *//p' ci/empreinte_production.tsv | tr -d '[:space:]')"
+compare() {
+  echo "::group::Comparaison dépôt / production (état de la production : ${VPROD})"
+  "${PSQL[@]}" -AtF $'\t' -f ci/empreinte.sql | python3 ci/empreinte_compare.py
+  echo "::endgroup::"
+}
+compare_fait=0
 
 echo "::group::Extensions"
 "${PSQL[@]}" -f supabase/schema/00_extensions.sql
@@ -26,9 +36,11 @@ for f in $(ls supabase/migrations | awk -v c="${CUTOFF}_~" '$0 > c' | sort); do
   echo "→ $f"
   "${PSQL[@]}" -f "supabase/migrations/$f"
   n=$((n+1))
+  if [[ "${f%%_*}" == "$VPROD" ]]; then echo "::endgroup::"; compare; compare_fait=1; echo "::group::Migrations pas encore en production"; fi
 done
 echo "$n migrations rejouées"
 echo "::endgroup::"
+[[ $compare_fait == 1 ]] || { echo "ÉCHEC : la migration ${VPROD} (version-production) est introuvable dans le dépôt"; exit 1; }
 
 echo "::group::Jeu de données des tests"
 "${PSQL[@]}" -f ci/fixtures.sql

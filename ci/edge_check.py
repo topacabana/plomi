@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Contrôle statique des Edge Functions (CI) :
 1. chaque dossier de supabase/functions/ est déclaré dans config.toml (verify_jwt explicite), sauf les dossiers
-   « non déployés » listés ci-dessous ;
+   « non déployés » listés ci-dessous (aucun) ;
 2. chaque fonction ouverte sans JWT (verify_jwt = false) contient son propre contrôle d'accès :
    jeton du coffre vérifié en base (cron_token_ok / *_pending), jeton client haché, ou code de lien court.
 """
@@ -9,7 +9,7 @@ import os, re, sys
 racine = os.path.join(os.path.dirname(__file__), "..", "supabase")
 cfg = open(os.path.join(racine, "config.toml"), encoding="utf-8").read()
 conf = dict(re.findall(r"\[functions\.([\w-]+)\]\s*\nverify_jwt\s*=\s*(\w+)", cfg))
-NON_DEPLOYEES = {"create-expert", "generate-rapport-pdf", "get-coordinates"}
+NON_DEPLOYEES: set[str] = set()  # dossiers présents mais volontairement non déployés (aucun depuis le 18/12/2026)
 CONTROLES = [r"cron_token_ok", r"_pending\",\s*\{\s*p_token", r"completion_token|token_hash|p_token", r"\[A-Za-z0-9\]\{10\}"]
 erreurs = []
 dossiers = sorted(d for d in os.listdir(os.path.join(racine, "functions"))

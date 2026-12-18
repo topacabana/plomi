@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1186" viewBox="0 0 1400 1186">
+<defs><style>
+ text{font-family:Inter,'DejaVu Sans',sans-serif}
+ .t{font-size:24px;font-weight:600;fill:#111827}
+ .h{font-size:17px;font-weight:700;fill:#111827}
+ .st{font-size:13px;font-style:italic;fill:#475569}
+ .a{font-size:14.5px;fill:#1f2937}
+ .m{font-size:14.5px;fill:#1e3a8a}
+ .l{font-size:14px;fill:#1f2937}
+ .k{font-size:14px;font-weight:600;fill:#1e3a8a}
+ .no{font-size:14px;fill:#1f2937}
+</style>
+<marker id="dia" viewBox="0 0 20 12" refX="0" refY="6" markerWidth="20" markerHeight="12" orient="auto-start-reverse"><path d="M0,6 L10,0 L20,6 L10,12 z" fill="#1e3a8a"/></marker>
+</defs>
+<rect width="1400" height="100%" fill="#fff"/>
+<text x="700.0" y="42" text-anchor="middle" class="t">CLS-01 (2/2) — Mandat, rapport et pièces jointes</text>
+<rect x="50.0" y="80" width="320" height="128" rx="12" fill="#fff" stroke="#1e3a8a" stroke-width="2"/>
+<path d="M51.0,122 L51.0,92 Q51.0,81 62.0,81 L358.0,81 Q369.0,81 369.0,92 L369.0,122 Z" fill="#eef2ff"/>
+<text x="210" y="107" text-anchor="middle" class="h">Beneficiaire</text>
+<line x1="50.0" y1="122" x2="370.0" y2="122" stroke="#1e3a8a" stroke-width="1.5"/>
+<text x="64.0" y="148" class="a">id : uuid</text>
+<text x="64.0" y="170" class="a">prenom, nom, telephone : texte</text>
+<text x="64.0" y="192" class="a">adresse : texte</text>
+<rect x="580.0" y="100" width="240" height="58" rx="12" fill="#fff" stroke="#64748b" stroke-width="2" stroke-dasharray="7 5"/>
+<path d="M581.0,158 L581.0,112 Q581.0,101 592.0,101 L808.0,101 Q819.0,101 819.0,112 L819.0,158 Z" fill="#f1f5f9"/>
+<text x="700" y="122" text-anchor="middle" class="st">« voir 1/2 »</text>
+<text x="700" y="144" text-anchor="middle" class="h">Attribution</text>
+<rect x="1040.0" y="80" width="300" height="106" rx="12" fill="#fff" stroke="#1e3a8a" stroke-width="2"/>
+<path d="M1041.0,122 L1041.0,92 Q1041.0,81 1052.0,81 L1328.0,81 Q1339.0,81 1339.0,92 L1339.0,122 Z" fill="#eef2ff"/>
+<text x="1190" y="107" text-anchor="middle" class="h">VerrouMandat</text>
+<line x1="1040.0" y1="122" x2="1340.0" y2="122" stroke="#1e3a8a" stroke-width="1.5"/>
+<text x="1054.0" y="148" class="a">verrouille_par : utilisateur</text>
+<text x="1054.0" y="170" class="a">expire_a : horodatage</text>
+<rect x="480.0" y="298" width="440" height="302" rx="12" fill="#fff" stroke="#1e3a8a" stroke-width="2"/>
+<path d="M481.0,340 L481.0,310 Q481.0,299 492.0,299 L908.0,299 Q919.0,299 919.0,310 L919.0,340 Z" fill="#eef2ff"/>
+<text x="700" y="325" text-anchor="middle" class="h">Mandat</text>
+<line x1="480.0" y1="340" x2="920.0" y2="340" stroke="#1e3a8a" stroke-width="1.5"/>
+<text x="494.0" y="366" class="a">id : uuid</text>
+<text x="494.0" y="388" class="a">reference : MAN-xxxx</text>
+<text x="494.0" y="410" class="a">type : visio | rdf | rdfs</text>
+<text x="494.0" y="432" class="a">statut : mandate_status</text>
+<text x="494.0" y="454" class="a">priorite : low … critical</text>
+<text x="494.0" y="476" class="a">creneaux : 1 à 3 dates</text>
+<text x="494.0" y="498" class="a">latitude, longitude : décimal</text>
+<line x1="480.0" y1="514" x2="920.0" y2="514" stroke="#1e3a8a" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="494.0" y="540" class="m">+ enregistrer(formulaire, forcer) : Mandat</text>
+<text x="494.0" y="562" class="m">+ transition(nouveauStatut, expert?, motif?)</text>
+<text x="494.0" y="584" class="m">+ diffuser(listes?)</text>
+<rect x="70.0" y="368" width="280" height="128" rx="12" fill="#fff" stroke="#1e3a8a" stroke-width="2"/>
+<path d="M71.0,410 L71.0,380 Q71.0,369 82.0,369 L338.0,369 Q349.0,369 349.0,380 L349.0,410 Z" fill="#eef2ff"/>
+<text x="210" y="395" text-anchor="middle" class="h">JournalActivite</text>
+<line x1="70.0" y1="410" x2="350.0" y2="410" stroke="#1e3a8a" stroke-width="1.5"/>
+<text x="84.0" y="436" class="a">action : texte</text>
+<text x="84.0" y="458" class="a">details : jsonb</text>
+<text x="84.0" y="480" class="a">date : horodatage</text>
+<path d="M1000,338 L1362,338 L1380,356 L1380,488 L1000,488 Z" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+<text x="1014" y="364" class="no">Les opérations sont des fonctions</text>
+<text x="1014" y="385" class="no">PL/pgSQL : save_mandate_form,</text>
+<text x="1014" y="406" class="no">transition_mandate_status,</text>
+<text x="1014" y="427" class="no">manual_assign_mandates.</text>
+<text x="1014" y="448" class="no">Les tables ne sont écrites que par</text>
+<text x="1014" y="469" class="no">ces fonctions (encapsulation).</text>
+<rect x="60.0" y="690" width="300" height="128" rx="12" fill="#fff" stroke="#1e3a8a" stroke-width="2"/>
+<path d="M61.0,732 L61.0,702 Q61.0,691 72.0,691 L348.0,691 Q359.0,691 359.0,702 L359.0,732 Z" fill="#eef2ff"/>
+<text x="210" y="717" text-anchor="middle" class="h">Media</text>
+<line x1="60.0" y1="732" x2="360.0" y2="732" stroke="#1e3a8a" stroke-width="1.5"/>
+<text x="74.0" y="758" class="a">type : photo | video</text>
+<text x="74.0" y="780" class="a">cible_x, cible_y : décimal</text>
+<text x="74.0" y="802" class="a">titre_annexe : texte</text>
+<rect x="500.0" y="690" width="400" height="172" rx="12" fill="#fff" stroke="#1e3a8a" stroke-width="2"/>
+<path d="M501.0,732 L501.0,702 Q501.0,691 512.0,691 L888.0,691 Q899.0,691 899.0,702 L899.0,732 Z" fill="#eef2ff"/>
+<text x="700" y="717" text-anchor="middle" class="h">Rapport</text>
+<line x1="500.0" y1="732" x2="900.0" y2="732" stroke="#1e3a8a" stroke-width="1.5"/>
+<text x="514.0" y="758" class="a">id : uuid</text>
+<text x="514.0" y="780" class="a">statut : draft | submitted | validated | rejected</text>
+<text x="514.0" y="802" class="a">hypotheses : texte[]</text>
+<text x="514.0" y="824" class="a">preconisations, conclusion : texte</text>
+<text x="514.0" y="846" class="a">etapes_non_pertinentes : entier[]</text>
+<rect x="1040.0" y="690" width="300" height="106" rx="12" fill="#fff" stroke="#1e3a8a" stroke-width="2"/>
+<path d="M1041.0,732 L1041.0,702 Q1041.0,691 1052.0,691 L1328.0,691 Q1339.0,691 1339.0,702 L1339.0,732 Z" fill="#eef2ff"/>
+<text x="1190" y="717" text-anchor="middle" class="h">Document</text>
+<line x1="1040.0" y1="732" x2="1340.0" y2="732" stroke="#1e3a8a" stroke-width="1.5"/>
+<text x="1054.0" y="758" class="a">type : document_type</text>
+<text x="1054.0" y="780" class="a">chemin : texte (bucket privé)</text>
+<rect x="520.0" y="952" width="360" height="194" rx="12" fill="#fff" stroke="#1e3a8a" stroke-width="2"/>
+<path d="M521.0,994 L521.0,964 Q521.0,953 532.0,953 L868.0,953 Q879.0,953 879.0,964 L879.0,994 Z" fill="#eef2ff"/>
+<text x="700" y="979" text-anchor="middle" class="h">PieceRapport</text>
+<line x1="520.0" y1="994" x2="880.0" y2="994" stroke="#1e3a8a" stroke-width="1.5"/>
+<text x="534.0" y="1020" class="a">etape : 1 … 4</text>
+<text x="534.0" y="1042" class="a">piece, paroi, matiere : texte</text>
+<text x="534.0" y="1064" class="a">constats : booléens</text>
+<text x="534.0" y="1086" class="a">sonde_pourcentage : décimal</text>
+<text x="534.0" y="1108" class="a">commentaire : texte</text>
+<text x="534.0" y="1130" class="a">photos : url[]</text>
+<path d="M370.0,144.0 L540.0,144.0 L540.0,298" fill="none" stroke="#1e3a8a" stroke-width="1.8"/>
+<text x="378.0" y="136.0" text-anchor="start" class="k">1</text>
+<text x="548.0" y="290" text-anchor="start" class="k">*</text>
+<path d="M700,158 L700,298" fill="none" stroke="#1e3a8a" stroke-width="1.8"/>
+<text x="708" y="178" text-anchor="start" class="k">0..*</text>
+<text x="708" y="290" text-anchor="start" class="k">1</text>
+<path d="M1040.0,133.0 L860.0,133.0 L860.0,298" fill="none" stroke="#1e3a8a" stroke-width="1.8"/>
+<text x="1032.0" y="125.0" text-anchor="end" class="k">0..1</text>
+<text x="868.0" y="290" text-anchor="start" class="k">1</text>
+<path d="M350.0,432.0 L480.0,432.0" fill="none" stroke="#1e3a8a" stroke-width="1.8"/>
+<text x="358.0" y="424.0" text-anchor="start" class="k">0..*</text>
+<text x="472.0" y="424.0" text-anchor="end" class="k">1</text>
+<path d="M920.0,378 L1000,378" fill="none" stroke="#d97706" stroke-width="1.8" stroke-dasharray="6 5"/>
+<path d="M480.0,560 L430,560 L430,754.0 L360.0,754.0" fill="none" stroke="#1e3a8a" stroke-width="1.8"/>
+<text x="472.0" y="552" text-anchor="end" class="k">1</text>
+<text x="368.0" y="746.0" text-anchor="start" class="k">0..*</text>
+<path d="M920.0,560 L970,560 L970,743.0 L1040.0,743.0" fill="none" stroke="#1e3a8a" stroke-width="1.8"/>
+<text x="928.0" y="552" text-anchor="start" class="k">1</text>
+<text x="1032.0" y="735.0" text-anchor="end" class="k">0..*</text>
+<path d="M700,600 L700,690" fill="none" stroke="#1e3a8a" stroke-width="1.8"/>
+<text x="708" y="620" text-anchor="start" class="k">1</text>
+<text x="708" y="682" text-anchor="start" class="k">0..1</text>
+<path d="M700,862 L710,874 L700,886 L690,874 Z" fill="#1e3a8a"/>
+<path d="M700,886 L700,952" fill="none" stroke="#1e3a8a" stroke-width="1.8"/>
+<text x="716" y="896" text-anchor="start" class="k">1</text>
+<text x="708" y="944" text-anchor="start" class="k">1..*</text>
+<text x="692" y="919.0" text-anchor="end" class="l">composition</text>
+</svg>

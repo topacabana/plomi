@@ -32,7 +32,7 @@ jobs:
           supabase start -x studio,imgproxy,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta
           mv /tmp/migrations/*.sql supabase/migrations/
 
-      - name: Reconstruire la base depuis le dépôt
+      - name: Reconstruire la base depuis le dépôt (et la comparer à la production)
         run: bash ci/build_db.sh "postgresql://postgres:postgres@127.0.0.1:54322/postgres"
 
       - name: Tests unitaires et de sécurité (pgTAP)
@@ -54,7 +54,6 @@ jobs:
           echec=0
           for f in supabase/functions/*/index.ts; do
             d=$(basename "$(dirname "$f")")
-            case "$d" in create-expert|generate-rapport-pdf|get-coordinates) continue;; esac
             echo "::group::$d"; deno check "$f" || { echo "::error::types : $d"; echec=1; }; echo "::endgroup::"
           done
           exit $echec
