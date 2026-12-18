@@ -48,7 +48,7 @@ jobs:
 
       - name: Analyse statique des fonctions (lint)
         continue-on-error: true
-        run: supabase db lint --schema public --level error
+        run: supabase db lint --schema public --level warning
 
       - name: Arrêter Supabase
         if: always()
