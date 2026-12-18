@@ -16,9 +16,21 @@ export function surveiller(page: Page) {
 }
 
 /** Ouvre une page et attend que l'application ait fini de se charger. */
+// L'hébergement WeWeb renvoie parfois une page blanche au premier chargement (application non démarrée,
+// aucun appel à la base). On recharge alors, au plus deux fois, et on le compte pour le rapport.
+export const pagesBlanches: string[] = [];
 export async function ouvrir(page: Page, url: string) {
-  await page.goto(url, { waitUntil: "networkidle", timeout: 45_000 });
-  await page.waitForTimeout(1500);
+  const u = new URL(url);
+  if (!u.pathname.endsWith("/")) u.pathname += "/";
+  for (let essai = 0; essai < 3; essai++) {
+    if (essai === 0) await page.goto(u.toString(), { waitUntil: "networkidle", timeout: 45_000 });
+    else await page.reload({ waitUntil: "networkidle", timeout: 45_000 });
+    await page.waitForTimeout(1500);
+    const vide = (await page.title()) === "" && (await page.locator("body").innerText()).trim() === "";
+    if (!vide) return;
+    pagesBlanches.push(u.pathname);
+    console.log(`page blanche au chargement (essai ${essai + 1}) : ${u.pathname}`);
+  }
 }
 
 /** Connexion avec un compte de test (identifiants lus dans les secrets GitHub, jamais écrits dans le code). */
