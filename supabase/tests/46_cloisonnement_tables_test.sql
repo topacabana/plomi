@@ -35,6 +35,9 @@ end $$;
 select tests.as_postgres();
 insert into public.rdf_reports (mandate_id, created_by, status, submitted_at)
 values ('e0000000-0000-4000-8000-000000000002', 'b0000000-0000-4000-8000-000000000003', 'submitted', now());
+insert into public.notifications (user_id, mandate_id, type, title, body, channel, is_read, sent_at, entity_type, entity_id, target_type)
+values ('b0000000-0000-4000-8000-000000000001', 'e0000000-0000-4000-8000-000000000004', 'status_change', 'Note A', 'Pour le gestionnaire A',
+        'in_app', false, now(), 'mandate', 'e0000000-0000-4000-8000-000000000004', 'dashboard');
 
 -- Le premier expert (Sophie) produit ses propres données
 select tests.as_user('b0000000-0000-4000-8000-000000000003');
