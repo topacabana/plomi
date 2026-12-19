@@ -38,6 +38,9 @@ jobs:
       - name: Tests unitaires et de sécurité (pgTAP)
         run: supabase test db
 
+      - name: Concurrence (un expert ne prend pas deux mandats au même instant)
+        run: bash ci/concurrence_prise.sh "postgresql://postgres:postgres@127.0.0.1:54322/postgres"
+
       - name: Installer Deno
         uses: denoland/setup-deno@v2
         with:
