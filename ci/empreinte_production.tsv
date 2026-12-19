@@ -1,7 +1,7 @@
-# Empreinte du schéma de production (ybbzfedbdjgcahqajltm), relevée le 18/12/2026 avec ci/empreinte.sql.
+# Empreinte du schéma de production (ybbzfedbdjgcahqajltm), relevée le 19/12/2026 avec ci/empreinte.sql.
 # À relever de nouveau après chaque migration appliquée en production (étape 5 de la règle « la CI avant la production »),
 # en mettant à jour la ligne suivante : dernière migration du dépôt déjà appliquée en production.
-# version-production: 20261218140000
+# version-production: 20261219170000
 contrainte	activity_logs / activity_logs_organization_id_fkey	c2b842745394dafda567abb6d80d2531
 contrainte	activity_logs / activity_logs_pkey	4c6419b3704337bbfe50f018842a9ad3
 contrainte	activity_logs / activity_logs_user_id_fkey	65ff3a7a97702497841053f72444d534
@@ -243,7 +243,7 @@ déclencheur	org_experts / org_experts_refresh	71906872787dac81f406a7d0989ba951
 déclencheur	organizations / trg_organizations_updated_at	f35272fc734b3250ff60bbaefb2921dc
 déclencheur	rdf_reports / trg_kpi_on_rdf_report	d897908d3f8975d105ec53ce4e5117df
 déclencheur	user_profiles / trg_user_profiles_updated_at	378547570ffcc651f5d71c45b65de29a
-droits fonction	activity_label(text,jsonb,jsonb)	truetruetrue
+droits fonction	activity_label(text,jsonb,jsonb)	falsetruefalse
 droits fonction	add_experts_to_lists(uuid[],uuid[])	falsetruefalse
 droits fonction	anonymize_log_json(jsonb)	falsefalsefalse
 droits fonction	anonymize_log_motif(text)	falsefalsefalse
@@ -260,25 +260,25 @@ droits fonction	completion_submit(text,jsonb)	falsefalsefalse
 droits fonction	coverage_bundle()	falsetruefalse
 droits fonction	coverage_dashboard(integer)	falsetruefalse
 droits fonction	coverage_growth()	falsetruefalse
-droits fonction	coverage_zone_departments(text)	truetruetrue
+droits fonction	coverage_zone_departments(text)	falsetruefalse
 droits fonction	create_expert_record(uuid,uuid,jsonb)	falsefalsefalse
 droits fonction	cron_token_ok(text)	falsefalsefalse
 droits fonction	csv_import_analyze(text,text,text)	falsetruefalse
 droits fonction	csv_import_build(jsonb)	falsetruefalse
 droits fonction	csv_import_commit(jsonb)	falsetruefalse
-droits fonction	csv_import_fields()	truetruetrue
-droits fonction	csv_import_row_errors(jsonb)	truetruetrue
-droits fonction	csv_normalize(text)	truetruetrue
-droits fonction	csv_parse(text,text)	truetruetrue
-droits fonction	csv_to_date(text)	truetruetrue
-droits fonction	csv_to_datetime(text)	truetruetrue
+droits fonction	csv_import_fields()	falsetruefalse
+droits fonction	csv_import_row_errors(jsonb)	falsetruefalse
+droits fonction	csv_normalize(text)	falsetruefalse
+droits fonction	csv_parse(text,text)	falsetruefalse
+droits fonction	csv_to_date(text)	falsetruefalse
+droits fonction	csv_to_datetime(text)	falsetruefalse
 droits fonction	current_expert_id()	falsetruefalse
 droits fonction	current_expert_matching_list(uuid[])	falsetruefalse
 droits fonction	current_user_organization_id()	falsetruefalse
 droits fonction	danger_mandates_list()	falsetruefalse
 droits fonction	dashboard_bundle()	falsetruefalse
-droits fonction	dashboard_duration(interval)	truetruetrue
-droits fonction	destructive_consent_text()	truetruetrue
+droits fonction	dashboard_duration(interval)	falsetruefalse
+droits fonction	destructive_consent_text()	falsetruefalse
 droits fonction	drop_mandate(uuid,uuid[])	falsetruefalse
 droits fonction	duplicate_expert_list(uuid)	falsetruefalse
 droits fonction	escalate_mandate_priority()	falsetruefalse
@@ -337,10 +337,10 @@ droits fonction	insurer_save_form(uuid,text,text,text,text,text,text,text,text,t
 droits fonction	insurers_list()	falsetruefalse
 droits fonction	is_expert()	falsetruefalse
 droits fonction	is_manager()	falsetruefalse
-droits fonction	is_off_process_transition(mandate_status,mandate_status)	truetruetrue
+droits fonction	is_off_process_transition(mandate_status,mandate_status)	falsetruefalse
 droits fonction	is_supervisor()	falsetruefalse
-droits fonction	is_valid_email(text)	truetruetrue
-droits fonction	is_valid_phone(text)	truetruetrue
+droits fonction	is_valid_email(text)	falsetruefalse
+droits fonction	is_valid_phone(text)	falsetruefalse
 droits fonction	kpi_catalog()	falsetruefalse
 droits fonction	kpi_page_data()	falsetruefalse
 droits fonction	kpi_report(date,date,text,uuid[],text[])	falsetruefalse
@@ -384,9 +384,9 @@ droits fonction	manual_assign_mandates(jsonb)	falsetruefalse
 droits fonction	manual_assignment_data(uuid[])	falsetruefalse
 droits fonction	mark_all_notifications_read()	falsetruefalse
 droits fonction	mark_my_notifications_read(uuid[])	falsetruefalse
-droits fonction	normalize_digits(text)	truetruetrue
-droits fonction	normalize_email(text)	truetruetrue
-droits fonction	normalize_phone(text)	truetruetrue
+droits fonction	normalize_digits(text)	falsetruefalse
+droits fonction	normalize_email(text)	falsetruefalse
+droits fonction	normalize_phone(text)	falsetruefalse
 droits fonction	notify_managers(uuid,notification_type,text,text,uuid,text,uuid,notification_target_type,uuid)	falsetruefalse
 droits fonction	plo_contestation_close(uuid,text,text)	falsetruefalse
 droits fonction	plo_contestations_list()	falsetruefalse
@@ -397,7 +397,7 @@ droits fonction	plo_select(integer,integer,integer,integer,boolean,uuid)	falsetr
 droits fonction	presence_code_check(uuid,uuid,text)	falsefalsefalse
 droits fonction	presence_code_hash(uuid,text)	falsefalsefalse
 droits fonction	presence_code_issue(uuid,uuid)	falsefalsefalse
-droits fonction	presence_discharge_text()	truetruetrue
+droits fonction	presence_discharge_text()	falsetruefalse
 droits fonction	presence_new_code()	falsefalsefalse
 droits fonction	purge_old_drafts(boolean)	falsefalsefalse
 droits fonction	purge_user_sessions()	falsetruefalse
@@ -416,7 +416,7 @@ droits fonction	resume_mandate(uuid,text,text)	falsetruefalse
 droits fonction	retention_sweep(boolean)	falsefalsefalse
 droits fonction	rgpd_beneficiary_erase(uuid,text,uuid)	falsetruefalse
 droits fonction	rgpd_beneficiary_export(uuid,uuid)	falsetruefalse
-droits fonction	rgpd_initials(text,text)	truetruetrue
+droits fonction	rgpd_initials(text,text)	falsetruefalse
 droits fonction	rgpd_request_add(text,text,text,date,uuid)	falsetruefalse
 droits fonction	rgpd_request_close(uuid,text,text)	falsetruefalse
 droits fonction	rgpd_requests_list()	falsetruefalse
@@ -427,9 +427,9 @@ droits fonction	save_expert_list(uuid,text,uuid[],boolean)	falsetruefalse
 droits fonction	save_mandate_form(uuid,jsonb,boolean,uuid[],boolean)	falsetruefalse
 droits fonction	save_plo_strategy(uuid,text,integer,integer,integer,integer)	falsetruefalse
 droits fonction	search_experts(text)	falsetruefalse
-droits fonction	search_fold(text)	truetruetrue
+droits fonction	search_fold(text)	falsetruefalse
 droits fonction	search_mandates(text)	falsetruefalse
-droits fonction	search_match(text,text)	truetruetrue
+droits fonction	search_match(text,text)	falsetruefalse
 droits fonction	send_expert_rdv_reminders()	falsefalsefalse
 droits fonction	set_updated_at()	falsefalsefalse
 droits fonction	storage_purge_done(text,bigint,text)	falsefalsefalse
@@ -451,7 +451,7 @@ droits fonction	touch_presence()	falsetruefalse
 droits fonction	transition_mandate_status(uuid,mandate_status,uuid,text,assignment_type,uuid[])	falsetruefalse
 droits fonction	travel_pending(text,integer)	falsefalsefalse
 droits fonction	travel_save(text,uuid,uuid,integer,numeric,text)	falsefalsefalse
-droits fonction	trg_beneficiaries_formats()	truetruetrue
+droits fonction	trg_beneficiaries_formats()	falsetruefalse
 droits fonction	trg_beneficiary_emails()	falsefalsefalse
 droits fonction	trg_geocode_kick()	falsefalsefalse
 droits fonction	trg_geocode_kick_insurer()	falsefalsefalse
@@ -461,11 +461,11 @@ droits fonction	trg_kpi_on_assignment()	falsefalsefalse
 droits fonction	trg_kpi_on_intervention()	falsefalsefalse
 droits fonction	trg_kpi_on_mandate_closed()	falsefalsefalse
 droits fonction	trg_kpi_on_rdf_report()	falsefalsefalse
-droits fonction	trg_mandate_beneficiary_guard_insert()	truetruetrue
-droits fonction	trg_mandate_completion()	truetruetrue
-droits fonction	trg_mandate_completion_guard()	truetruetrue
-droits fonction	trg_mandate_unfreeze()	truetruetrue
-droits fonction	trg_mandates_formats()	truetruetrue
+droits fonction	trg_mandate_beneficiary_guard_insert()	falsetruefalse
+droits fonction	trg_mandate_completion()	falsetruefalse
+droits fonction	trg_mandate_completion_guard()	falsetruefalse
+droits fonction	trg_mandate_unfreeze()	falsetruefalse
+droits fonction	trg_mandates_formats()	falsetruefalse
 droits fonction	trg_notifications_normaliser()	falsefalsefalse
 droits fonction	trg_notify_expert_assignment()	falsefalsefalse
 droits fonction	trg_notify_expert_own_suspension()	falsefalsefalse
