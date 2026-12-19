@@ -1,7 +1,7 @@
-# Empreinte du schéma de production (ybbzfedbdjgcahqajltm), relevée le 19/12/2026 avec ci/empreinte.sql.
+# Empreinte du schéma de production (ybbzfedbdjgcahqajltm), relevée le 19/12/2026 avec ci/empreinte.sql (droits des tables relevés de nouveau après droits_ecriture_tables_sensibles).
 # À relever de nouveau après chaque migration appliquée en production (étape 5 de la règle « la CI avant la production »),
 # en mettant à jour la ligne suivante : dernière migration du dépôt déjà appliquée en production.
-# version-production: 20261219180000
+# version-production: 20261219190000
 contrainte	activity_logs / activity_logs_organization_id_fkey	c2b842745394dafda567abb6d80d2531
 contrainte	activity_logs / activity_logs_pkey	4c6419b3704337bbfe50f018842a9ad3
 contrainte	activity_logs / activity_logs_user_id_fkey	65ff3a7a97702497841053f72444d534
@@ -502,15 +502,15 @@ droits table	expert_lists_with_counts	truetruefalsefalsefalse
 droits table	expert_performance_logs	truetruetruetruetrue
 droits table	expert_profile_assignments	truetruetruetruetrue
 droits table	expert_profiles	truetruetruetruetrue
-droits table	experts	truetruetruetruetrue
+droits table	experts	truetruefalsefalsefalse
 droits table	experts_with_profiles	falsetruefalsefalsefalse
 droits table	geocode_run_state	falsefalsefalsefalsefalse
 droits table	installation_types	truetruetruetruetrue
 droits table	insurers	truetruetruetruetrue
-droits table	interventions	truetruetruetruetrue
+droits table	interventions	truetruefalsefalsefalse
 droits table	investigation_reports	truetruetruetruetrue
 droits table	kpi_favorites	truetruetruetruetrue
-droits table	mandate_assignments	truetruetruetruetrue
+droits table	mandate_assignments	truetruefalsefalsefalse
 droits table	mandate_completion_tokens	falsefalsefalsefalsefalse
 droits table	mandate_history	falsetruefalsefalsefalse
 droits table	mandate_imports	truetruetruetruetrue
@@ -520,7 +520,7 @@ droits table	mandate_records	truetruetruetruetrue
 droits table	mandate_types	truetruetruetruetrue
 droits table	mandates	truetruetruetruetrue
 droits table	my_active_mandates	truetruefalsefalsefalse
-droits table	notifications	truetruetruetruetrue
+droits table	notifications	truetruefalsefalsefalse
 droits table	org_experts	truetruetruetruetrue
 droits table	organizations	truetruetruetruetrue
 droits table	pending_mandates_with_beneficiaries	truetruefalsefalsefalse
@@ -539,7 +539,7 @@ droits table	short_links	falsefalsefalsefalsefalse
 droits table	storage_purge_queue	truetruetruetruetrue
 droits table	super_archive_runs	truetruetruetruetrue
 droits table	surface_types	truetruetruetruetrue
-droits table	user_profiles	truetruetruetruetrue
+droits table	user_profiles	truetruefalsefalsefalse
 droits table	user_sessions	truetruetruetruetrue
 droits table	vw_expert_kpis_dashboard	falsetruefalsefalsefalse
 droits table	wall_types	truetruetruetruetrue
