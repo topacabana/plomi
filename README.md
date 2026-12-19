@@ -44,13 +44,23 @@ Le travail antérieur au 15/09/2026 (création initiale des tables, faite depuis
 
 ## Rejouer la base en local
 
-Prérequis : Docker et la [Supabase CLI](https://supabase.com/docs/guides/local-development).
+Prérequis (Mac) : [Docker Desktop](https://www.docker.com/products/docker-desktop/), puis avec Homebrew :
 
 ```bash
-supabase start                      # Postgres, Auth, Storage, Edge Runtime en conteneurs
-psql "$DB_URL" -f supabase/schema/00_extensions.sql   # puis 01 → 08 dans l'ordre
-supabase functions serve            # Edge Functions en local
+brew install supabase/tap/supabase libpq   # CLI Supabase + psql
+brew link --force libpq
 ```
+
+Ensuite, depuis le dossier du dépôt, Docker Desktop ouvert :
+
+```bash
+bash scripts/base_locale.sh   # conteneurs + base reconstruite comme dans la CI + tests pgTAP + adresse de Studio
+supabase stop                 # tout arrêter
+```
+
+Le script fait exactement ce que fait la CI : les migrations antérieures au 08/11/2026 sont mises de côté au démarrage (elles ne se rejouent pas sur une base vide), puis remplacées par l'instantané `supabase/schema/` et les migrations suivantes. Un simple `supabase start` échouerait.
+
+Tout reste sur le poste. Ne jamais lancer `supabase link` ni `supabase db push` : ces commandes visent la production.
 
 ## Secrets
 
