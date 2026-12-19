@@ -1,7 +1,7 @@
 # Empreinte du schéma de production (ybbzfedbdjgcahqajltm), relevée le 19/12/2026 avec ci/empreinte.sql.
 # À relever de nouveau après chaque migration appliquée en production (étape 5 de la règle « la CI avant la production »),
 # en mettant à jour la ligne suivante : dernière migration du dépôt déjà appliquée en production.
-# version-production: 20261219170000
+# version-production: 20261219180000
 contrainte	activity_logs / activity_logs_organization_id_fkey	c2b842745394dafda567abb6d80d2531
 contrainte	activity_logs / activity_logs_pkey	4c6419b3704337bbfe50f018842a9ad3
 contrainte	activity_logs / activity_logs_user_id_fkey	65ff3a7a97702497841053f72444d534
@@ -592,7 +592,7 @@ fonction	expert_archive_detail(uuid)	a1d571c094bfa4d49ed26283b741c0d0
 fonction	expert_archives()	da035924c35748ba8852e75fa1bc43b3
 fonction	expert_assert_not_suspended()	2a9c638d86ac803b16ac43682f2969a3
 fonction	expert_cgu_status()	aad879c2ad8df6073ac290c791bcc604
-fonction	expert_claim_mandate(uuid,timestamp with time zone)	5777da17ce46573788db878836d53b7a
+fonction	expert_claim_mandate(uuid,timestamp with time zone)	71ca1eb98308d7ec313e403077568d03
 fonction	expert_delete_profile()	62c6ff0f70852cf649f2b3c7a9237b29
 fonction	expert_display_name(uuid)	8bbaea4a770c39ce62192ae5ea459597
 fonction	expert_engage_mandate(uuid)	eec974db76ec5bc0b413843bbcdf0d00
